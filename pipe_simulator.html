@@ -1,0 +1,3987 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gas Pipeline Simulator Pro | পাইপলাইন সিমুলেশন</title>
+  <style>
+    /* ===== RESET & ROOT ===== */
+    :root {
+      --primary: #0b2545;
+      --pri-lt: #1a4a73;
+      --pri-xlt: #2471a3;
+      --success: #1e8449;
+      --suc-lt: #27ae60;
+      --suc-bg: #eafaf1;
+      --warn: #c47800;
+      --warn-lt: #f39c12;
+      --warn-bg: #fef9e7;
+      --danger: #922b21;
+      --dan-lt: #e74c3c;
+      --dan-bg: #fef0f0;
+      --bg: #e8f0f8;
+      --card: #fff;
+      --border: #cad8ea;
+      --text: #1c2833;
+      --muted: #5d6d7e;
+      --code-bg: #111827;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    /* ===== CUSTOM HIGH-CONTRAST SCROLLBARS ===== */
+    ::-webkit-scrollbar {
+      width: 14px;
+      height: 14px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #d5e4f3;
+      border-radius: 7px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #2471a3;
+      border-radius: 7px;
+      border: 2.5px solid #d5e4f3;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #164e73;
+    }
+
+    * {
+      scrollbar-width: auto;
+      scrollbar-color: #2471a3 #d5e4f3;
+    }
+
+    /* ===== TOPBAR ===== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(110deg, #07192e 0%, #0f2d4a 50%, #1a4480 100%);
+      color: #fff;
+      padding: 0 18px;
+      height: 52px;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      box-shadow: 0 3px 18px rgba(0, 0, 0, .35);
+    }
+
+    .tb-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tb-logo {
+      font-size: 1.6em;
+    }
+
+    .tb-title {
+      font-size: 1.05em;
+      font-weight: 800;
+      letter-spacing: .3px;
+    }
+
+    .tb-sub {
+      font-size: .68em;
+      opacity: .7;
+      margin-top: 1px;
+    }
+
+    .tb-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tb-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: .75em;
+      font-weight: 600;
+      background: rgba(255, 255, 255, .12);
+      color: #fff;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+
+    .tb-btn:hover {
+      background: rgba(255, 255, 255, .22);
+    }
+
+    .tb-btn.green {
+      background: #1e8449;
+      border-color: #27ae60;
+    }
+
+    .tb-btn.green:hover {
+      background: #27ae60;
+    }
+
+    .tb-btn.orange {
+      background: #b7580e;
+      border-color: #e67e22;
+    }
+
+    .tb-btn.orange:hover {
+      background: #e67e22;
+    }
+
+    /* ===== LAYOUT & PERSISTENT SCROLLBAR ===== */
+    .app {
+      display: flex;
+      height: calc(100vh - 52px);
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 390px;
+      min-width: 320px;
+      background: #fff;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .workspace {
+      flex: 1;
+      overflow-y: auto !important;
+      /* Smooth natural vertical mouse wheel scroll */
+      padding: 16px 24px 220px 24px !important;
+      /* Generous bottom padding so table is never cut off */
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    .workspace > * {
+      flex-shrink: 0 !important;
+    }
+
+    #vizCard {
+      flex-shrink: 0 !important;
+      min-height: 470px !important;
+      display: block !important;
+      visibility: visible !important;
+    }
+
+    /* ===== SIDEBAR ACCORDION ===== */
+    .acc {
+      border-bottom: 1px solid #eef2f8;
+    }
+
+    .acc-hd {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-size: .78em;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .9px;
+      color: var(--pri-lt);
+      user-select: none;
+      transition: background .15s;
+    }
+
+    .acc-hd:hover {
+      background: #f5f9ff;
+    }
+
+    .acc-hd .ico {
+      font-size: 1.1em;
+      width: 18px;
+      text-align: center;
+    }
+
+    .acc-hd .arr {
+      margin-left: auto;
+      font-size: .85em;
+      transition: transform .2s;
+    }
+
+    .acc-hd.closed .arr {
+      transform: rotate(-90deg);
+    }
+
+    .acc-body {
+      padding: 10px 16px 14px;
+    }
+
+    .acc-body.hidden {
+      display: none;
+    }
+
+    /* ===== INPUTS ===== */
+    .irow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .irow label {
+      font-size: .8em;
+      color: #445;
+      min-width: 148px;
+      flex-shrink: 0;
+      line-height: 1.3;
+    }
+
+    .iw {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      gap: 4px;
+    }
+
+    .iw input[type=number],
+    .iw select {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: .84em;
+      outline: none;
+      background: #fafcff;
+      transition: border-color .2s;
+    }
+
+    .iw input:focus,
+    .iw select:focus {
+      border-color: var(--pri-xlt);
+      background: #fff;
+    }
+
+    .ubit {
+      font-size: .7em;
+      white-space: nowrap;
+      background: var(--pri-xlt);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 9px;
+    }
+
+    /* Sliders */
+    .srow {
+      margin-bottom: 11px;
+    }
+
+    .sl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+
+    .sl-top label {
+      font-size: .8em;
+      color: #445;
+    }
+
+    .sl-val {
+      font-size: .86em;
+      font-weight: 700;
+      color: var(--pri-xlt);
+    }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--pri-xlt);
+      cursor: pointer;
+    }
+
+    /* Equation tabs */
+    .eq-tabs {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .eq-t {
+      flex: 1;
+      padding: 7px 5px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: #f8fbff;
+      color: #666;
+      font-size: .74em;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all .2s;
+      line-height: 1.3;
+    }
+
+    .eq-t.active {
+      background: var(--pri-xlt);
+      color: #fff;
+      border-color: var(--pri-xlt);
+    }
+
+    .eq-box {
+      background: var(--code-bg);
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 11px 13px;
+      font-family: 'Courier New', monospace;
+      font-size: .73em;
+      line-height: 1.9;
+      margin-bottom: 10px;
+    }
+
+    .ek {
+      color: #60a5fa;
+      font-weight: 700;
+    }
+
+    .ev {
+      color: #86efac;
+    }
+
+    .en {
+      color: #fbbf24;
+      font-size: .9em;
+    }
+
+    /* Pipe size badges */
+    .psizes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .pscb {
+      display: none;
+    }
+
+    .pslb {
+      padding: 4px 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      font-size: .77em;
+      font-weight: 600;
+      cursor: pointer;
+      color: #666;
+      background: #f8fbff;
+      transition: all .2s;
+      user-select: none;
+    }
+
+    .pscb:checked+.pslb {
+      background: var(--pri-xlt);
+      color: #fff;
+      border-color: var(--pri-xlt);
+    }
+
+    /* ===== SEGMENTS TABLE ===== */
+    .seg-wrap {
+      overflow-x: auto;
+    }
+
+    .seg-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .76em;
+    }
+
+    .seg-tbl th {
+      background: var(--pri-lt);
+      color: #fff;
+      padding: 6px 7px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .seg-tbl td {
+      padding: 4px 5px;
+      border-bottom: 1px solid #eef2f8;
+      text-align: center;
+    }
+
+    .seg-tbl td input,
+    .seg-tbl td select {
+      width: 100%;
+      border: 1px solid #d0dcec;
+      border-radius: 4px;
+      padding: 3px 5px;
+      font-size: .88em;
+      text-align: center;
+      background: #fafcff;
+    }
+
+    .seg-tbl tr.cs-row {
+      background: #fff8e1;
+    }
+
+    .seg-tbl tr.cs-row td {
+      color: #a04000;
+    }
+
+    .seg-add-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .small-btn {
+      padding: 5px 11px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: .74em;
+      font-weight: 700;
+      background: #f0f6ff;
+      color: var(--pri-xlt);
+      transition: all .2s;
+    }
+
+    .small-btn:hover {
+      background: var(--pri-xlt);
+      color: #fff;
+    }
+
+    .small-btn.red {
+      background: #fef0f0;
+      color: #c0392b;
+      border-color: #f1948a;
+    }
+
+    .small-btn.red:hover {
+      background: #e74c3c;
+      color: #fff;
+    }
+
+    /* ===== RUN BUTTON ===== */
+    .run-btn {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #1e8449, #27ae60);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: .92em;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: .4px;
+      box-shadow: 0 3px 12px rgba(39, 174, 96, .4);
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .run-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 18px rgba(39, 174, 96, .5);
+    }
+
+    .run-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    /* ===== RESULT CARDS ===== */
+    .rcards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .rcard {
+      background: #fff;
+      border-radius: 9px;
+      padding: 8px 8px;
+      text-align: center;
+      border: 2px solid var(--border);
+      transition: all .3s;
+    }
+
+    .rcard.ok {
+      border-color: var(--suc-lt);
+      background: var(--suc-bg);
+    }
+
+    .rcard.warn {
+      border-color: var(--warn-lt);
+      background: var(--warn-bg);
+    }
+
+    .rcard.err {
+      border-color: var(--dan-lt);
+      background: var(--dan-bg);
+    }
+
+    .rcard .rl {
+      font-size: .62em;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+    }
+
+    .rcard .rv {
+      font-size: 1.25em;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 2px 0;
+    }
+
+    .rcard .ru {
+      font-size: .62em;
+      color: #999;
+    }
+
+    .rcard.ok .rv {
+      color: var(--success);
+    }
+
+    .rcard.warn .rv {
+      color: var(--warn);
+    }
+
+    .rcard.err .rv {
+      color: var(--danger);
+    }
+
+    /* Status bar */
+    .sbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: .82em;
+      font-weight: 600;
+    }
+
+    .sbar.ok {
+      background: var(--suc-bg);
+      color: var(--success);
+    }
+
+    .sbar.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .sbar.err {
+      background: var(--dan-bg);
+      color: var(--danger);
+    }
+
+    .sdot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      animation: blink 1.5s infinite;
+    }
+
+    .sdot.g {
+      background: #27ae60;
+    }
+
+    .sdot.y {
+      background: #f39c12;
+    }
+
+    .sdot.r {
+      background: #e74c3c;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    /* ===== CARD PANELS ===== */
+    .card {
+      background: #fff;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .06);
+      overflow: hidden;
+    }
+
+    .card-hd {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 15px;
+      background: linear-gradient(90deg, #f0f6ff, #fff);
+      border-bottom: 1px solid var(--border);
+      font-size: .88em;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .card-hd .hd-extra {
+      margin-left: auto;
+      font-size: .8em;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .card-body {
+      padding: 12px 14px;
+    }
+
+    /* ===== TABS ===== */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      padding: 8px 12px 0;
+      border-bottom: 1px solid var(--border);
+      background: #f7faff;
+      flex-wrap: wrap;
+    }
+
+    .tbtn {
+      padding: 6px 14px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: .8em;
+      font-weight: 600;
+      color: #778;
+      border-radius: 6px 6px 0 0;
+      border: 1px solid transparent;
+      border-bottom: none;
+      transition: all .15s;
+    }
+
+    .tbtn.active {
+      background: #fff;
+      color: var(--primary);
+      border-color: var(--border);
+      margin-bottom: -1px;
+    }
+
+    .tpane {
+      display: none;
+      padding: 14px 16px;
+    }
+
+    .tpane.active {
+      display: block;
+      min-height: 480px;
+    }
+
+    /* ===== TABLE & STICKY HEADER ===== */
+    #tableDiv {
+      overflow-x: auto !important;
+      overflow-y: auto !important;
+      max-height: 450px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    .rt {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82em;
+    }
+
+    .rt thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 10px;
+      text-align: center;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+    }
+
+    .rt tbody td {
+      padding: 8px 10px;
+      text-align: center;
+      border-bottom: 1px solid #eef3f8;
+    }
+
+    .rt tbody tr:hover td {
+      background: #f0f6ff;
+    }
+
+    .rt tbody tr.opt-row td {
+      background: var(--suc-bg);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: .76em;
+      font-weight: 700;
+    }
+
+    .b-ok {
+      background: #d5f5e3;
+      color: #1e8449;
+    }
+
+    .b-warn {
+      background: #fdebd0;
+      color: #a04000;
+    }
+
+    .b-fail {
+      background: #fadbd8;
+      color: #922b21;
+    }
+
+    .b-opt {
+      background: #27ae60;
+      color: #fff;
+    }
+
+    /* ===== SEGMENTS VIZ ===== */
+    canvas {
+      display: block;
+    }
+
+    #vizCanvas {
+      border-radius: 9px;
+      width: 100%;
+      height: 380px;
+      min-height: 380px;
+      display: block;
+      background: #061424;
+    }
+
+    /* ===== DETAIL ===== */
+    .d-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .d-box {
+      background: #f8fbff;
+      border: 1px solid #d4e9f7;
+      border-radius: 7px;
+      padding: 11px 13px;
+    }
+
+    .d-box h4 {
+      font-size: .76em;
+      color: var(--pri-xlt);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .d-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px solid #eef2f7;
+      font-size: .8em;
+    }
+
+    .d-row:last-child {
+      border: none;
+    }
+
+    .d-row .dk {
+      color: #556;
+    }
+
+    .d-row .dv {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* Recommendation */
+    .rec {
+      border-radius: 9px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      border: 2px solid;
+    }
+
+    .rec.ok {
+      background: var(--suc-bg);
+      border-color: var(--suc-lt);
+    }
+
+    .rec.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-lt);
+    }
+
+    .rec h3 {
+      font-size: .9em;
+      margin-bottom: 6px;
+    }
+
+    .rec ul {
+      margin-left: 16px;
+      font-size: .82em;
+      line-height: 2.1;
+    }
+
+    /* ===== LOADING ===== */
+    .spin {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, .4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: _sp .8s linear infinite;
+    }
+
+    @keyframes _sp {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    /* ===== NOTIFICATION ===== */
+    .notif {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 999;
+      padding: 12px 18px;
+      border-radius: 9px;
+      font-size: .84em;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all .4s;
+      pointer-events: none;
+    }
+
+    .notif.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .notif.ok {
+      background: #27ae60;
+    }
+
+    .notif.err {
+      background: #e74c3c;
+    }
+
+    .notif.info {
+      background: #2471a3;
+    }
+
+    /* ===== PIPE NODE LEGEND ===== */
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      font-size: .73em;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .leg-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media(max-width:1050px) {
+      .app {
+        flex-direction: column;
+        height: auto;
+        overflow: visible;
+      }
+
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .rcards {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media(max-width:650px) {
+      .rcards {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .d-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .5);
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: .3s;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 520px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, .3);
+      transform: scale(.9);
+      transition: transform .3s;
+    }
+
+    .modal-overlay.show .modal {
+      transform: scale(1);
+    }
+
+    .modal h2 {
+      font-size: 1em;
+      margin-bottom: 14px;
+      color: var(--primary);
+    }
+
+    .modal textarea {
+      width: 100%;
+      height: 140px;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: .78em;
+      resize: vertical;
+    }
+
+    .modal-btns {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .mbtn {
+      padding: 7px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: .82em;
+      font-weight: 700;
+      border: none;
+    }
+
+    .mbtn.ok {
+      background: var(--pri-xlt);
+      color: #fff;
+    }
+
+    .mbtn.cancel {
+      background: #eee;
+      color: #555;
+    }
+
+    /* Help tooltip */
+    .tip {
+      position: relative;
+      cursor: help;
+      color: var(--pri-xlt);
+      font-size: .85em;
+    }
+
+    .tip::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 5px);
+      background: #1c2833;
+      color: #fff;
+      padding: 5px 9px;
+      border-radius: 5px;
+      font-size: .78em;
+      white-space: nowrap;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: .2s;
+      max-width: 250px;
+      white-space: normal;
+      min-width: 160px;
+    }
+
+    .tip:hover::after {
+      opacity: 1;
+    }
+
+    /* ===== SECTION A & B WORKFLOW STYLES ===== */
+    .sec-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 13px;
+      font-size: 0.8em;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      border-radius: 7px;
+      margin: 8px 10px 10px 10px;
+    }
+    .sec-a-hdr {
+      background: #f0f4fa;
+      color: #1a4a73;
+      border-left: 4px solid #2471a3;
+    }
+    .sec-b-hdr {
+      background: linear-gradient(135deg, #e8f8f5, #d1f2eb);
+      color: #117864;
+      border-left: 4px solid #1abc9c;
+    }
+    .lock-btn {
+      padding: 3px 8px;
+      font-size: 0.8em;
+      font-weight: 700;
+      border-radius: 5px;
+      border: 1px solid #cad8ea;
+      background: #fff;
+      cursor: pointer;
+      color: #2c3e50;
+      transition: all 0.2s;
+    }
+    .lock-btn.locked {
+      background: #fdedec;
+      border-color: #e74c3c;
+      color: #c0392b;
+    }
+    .live-tag-pill {
+      background: #27ae60;
+      color: #fff;
+      font-size: 0.72em;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 6px rgba(39, 174, 96, 0.4);
+    }
+    .badge-sub {
+      font-size: 0.76em;
+      color: #2471a3;
+      background: #ebf5fb;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      display: inline-block;
+      margin-left: 4px;
+    }
+    .flow-sync-pill {
+      display: flex;
+      gap: 8px;
+      font-size: 0.75em;
+      color: #555;
+      padding: 4px 8px;
+      background: #f8fafc;
+      border-radius: 5px;
+      margin: -4px 0 8px 0;
+      border: 1px dashed #cbd5e1;
+    }
+    .tuning-card {
+      background: #fff;
+      border: 1.5px solid #d1f2eb;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 8px 0 12px 0;
+      box-shadow: 0 2px 8px rgba(26, 188, 156, 0.08);
+    }
+    .pipe-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 8px 0;
+    }
+    .pipe-pill {
+      padding: 4px 8px;
+      font-size: 0.78em;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1.5px solid #d5dbdb;
+      background: #f8f9f9;
+      color: #34495e;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pipe-pill:hover {
+      background: #ebf5fb;
+      border-color: #3498db;
+      color: #2980b9;
+    }
+    .pipe-pill.active {
+      background: #2471a3;
+      border-color: #1a5276;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(36, 113, 163, 0.35);
+    }
+    .geom-inputs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .geom-field label {
+      display: block;
+      font-size: 0.72em;
+      font-weight: 700;
+      color: #5d6d7e;
+      margin-bottom: 2px;
+    }
+    .geom-field input {
+      width: 100%;
+      padding: 5px 6px;
+      border: 1.5px solid #cad8ea;
+      border-radius: 5px;
+      font-size: 0.82em;
+      font-weight: 700;
+      text-align: center;
+      color: #1c2833;
+    }
+    .geom-field input:focus {
+      border-color: #1abc9c;
+      outline: none;
+    }
+    .auto-find-btn {
+      width: 100%;
+      padding: 9px 12px;
+      background: linear-gradient(135deg, #16a085, #1abc9c);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.85em;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(22, 160, 133, 0.28);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+    .auto-find-btn:hover {
+      background: linear-gradient(135deg, #117864, #16a085);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px rgba(22, 160, 133, 0.38);
+    }
+    .p2-slider-box {
+      background: #fdfefe;
+      border: 1.5px solid #d4efdf;
+      border-radius: 7px;
+      padding: 9px 11px;
+      margin-top: 8px;
+    }
+    .p2-topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .p2-val-badge {
+      font-size: 1.05em;
+      font-weight: 900;
+      color: #196f3d;
+      background: #e8f8f5;
+      padding: 2px 8px;
+      border-radius: 5px;
+      border: 1px solid #a3e4d7;
+    }
+    .p2-slider-input {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      outline: none;
+      accent-color: #1e8449;
+      cursor: pointer;
+    }
+    .slider-subinfo {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72em;
+      color: #7f8c8d;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .excel-p2-table-wrap {
+      max-height: 480px;
+      overflow-y: auto;
+      border: 1px solid #cad8ea;
+      border-radius: 8px;
+      background: #fff;
+    }
+    table.excel-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82em;
+      text-align: right;
+    }
+    table.excel-tbl th {
+      position: sticky;
+      top: 0;
+      background: #0f2d4a;
+      color: #fff;
+      padding: 8px 10px;
+      font-size: 0.78em;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      border: 1px solid #1a4480;
+      z-index: 10;
+      white-space: nowrap;
+    }
+    table.excel-tbl td {
+      padding: 6px 10px;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+      transition: background 0.12s;
+    }
+    table.excel-tbl tbody tr {
+      cursor: pointer;
+    }
+    table.excel-tbl tbody tr:hover {
+      background: #ebf5fb !important;
+    }
+    table.excel-tbl tr.opt-row {
+      background: #fef9e7 !important;
+      font-weight: 800;
+      box-shadow: inset 0 0 0 2px #f39c12;
+    }
+    table.excel-tbl tr.opt-row td {
+      border-color: #f5b041;
+      color: #7d6608;
+    }
+    table.excel-tbl tr.active-tune-row {
+      background: #e8f8f5 !important;
+      outline: 2px solid #27ae60;
+    }
+    table.excel-tbl tr.vel-violation td {
+      background: #fdf2e9;
+      color: #b9770e;
+    }
+    table.excel-tbl tr.flow-low td {
+      color: #94a3b8;
+    }
+    .badge-opt-pill {
+      background: #f1c40f;
+      color: #7d6608;
+      font-size: 0.75em;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 900;
+      border: 1px solid #d4ac0d;
+      display: inline-block;
+    }
+    .badge-ok-pill {
+      background: #d4efdf;
+      color: #196f3d;
+      font-size: 0.75em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .badge-warn-pill {
+      background: #fdebd0;
+      color: #b9770e;
+      font-size: 0.75em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .badge-err-pill {
+      background: #fadbd8;
+      color: #922b21;
+      font-size: 0.75em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .tbl-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-bottom: 1.5px solid #e2e8f0;
+      border-radius: 8px 8px 0 0;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== TOPBAR ===== -->
+  <div class="topbar">
+    <div class="tb-brand">
+      <div class="tb-logo">🔧</div>
+      <div>
+        <div class="tb-title">Gas Pipeline Simulator Pro</div>
+        <div class="tb-sub">Multi-Segment · Panhandle A/B · Compressor Station · Project Save/Load</div>
+      </div>
+    </div>
+    <div class="tb-actions">
+      <select id="presetSelect" onchange="loadPresetCase(this.value)" class="tb-btn"
+        style="background:#13335e;color:#fff;border-radius:6px;border:1px solid rgba(255,255,255,.3);padding:5px 8px;font-size:.75em;cursor:pointer;">
+        <option value="">📁 Select Excel Preset Case...</option>
+        <option value="feni_chauddagram" selected>📍 Feni ICS to Chauddagram BSCIC (8", 26 km, 150 psig)</option>
+        <option value="cumilla">📍 Cumilla Lateral Line (10", 24 bar)</option>
+        <option value="chandpur">📍 Chandpur Lateral Line (8", 64 bar)</option>
+        <option value="begumganj_feni">📍 Begumganj to Feni ICS (10", 150 psig)</option>
+        <option value="sonapur_maijdee">📍 Sonapur - Maijdee (8", 4 bar)</option>
+        <option value="highway_cng">📍 Captive Line - Highway CNG (2", 140m)</option>
+        <option value="global_pkg">📍 Global Packaging Service (4", 4 bar)</option>
+      </select>
+      <button class="tb-btn" onclick="newProject()">📄 New</button>
+      <button class="tb-btn" onclick="saveProject()">💾 Save</button>
+      <button class="tb-btn" onclick="loadProject()">📂 Load</button>
+      <button class="tb-btn orange" onclick="exportPDF()">📄 PDF</button>
+      <button class="tb-btn green" onclick="runSim()">▶ Run</button>
+      <div style="border-left:1px solid rgba(255,255,255,.2);height:28px;margin:0 4px;"></div>
+      <span style="font-size:.72em;opacity:.6;">v2.0 · Joy Sarkar</span>
+    </div>
+  </div>
+
+  <div class="app">
+    <!-- ========== SIDEBAR ========== -->
+        <div class="sidebar">
+
+      <!-- ================= SECTION A: FIXED PROJECT INPUTS ================= -->
+      <div class="sec-header sec-a-hdr">
+        <span>📌 Section A — Fixed Constraints</span>
+        <button id="lockInputsBtn" class="lock-btn" onclick="toggleLockInputs()" title="Lock/Unlock fixed inputs to prevent accidental changes">
+          🔓 Unlocked
+        </button>
+      </div>
+
+      <div class="acc" style="border-top:none; border-bottom: 1px solid #eef2f8;">
+        <div class="acc-body" style="padding-top:4px;">
+
+          <!-- Source Pressure P1 -->
+          <div class="irow">
+            <label>Source Pressure P1 <span class="tip" data-tip="Inlet supply pressure">ℹ</span></label>
+            <div class="iw">
+              <input type="number" id="ip1" value="150" min="1" max="2500" step="0.5" oninput="onSectionAChange()">
+              <select id="punit" onchange="onSectionAChange()" style="width:68px;padding:5px 4px;border:1.5px solid var(--border);border-radius:6px;font-size:.82em;font-weight:700;">
+                <option value="psig" selected>psig</option>
+                <option value="psia">psia</option>
+                <option value="bar">bar</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin:-4px 0 8px 0;">
+            <span class="badge-sub" id="badge_p1_psia">164.73 psia</span>
+          </div>
+
+          <!-- Pipe Length L -->
+          <div class="irow">
+            <label>Pipeline Length L <span class="tip" data-tip="Transmission distance">ℹ</span></label>
+            <div class="iw">
+              <input type="number" id="ilen" value="26" min="0.01" max="1500" step="0.1" oninput="onSectionAChange()">
+              <select id="ilenU" onchange="onSectionAChange()" style="width:68px;padding:5px 4px;border:1.5px solid var(--border);border-radius:6px;font-size:.82em;font-weight:700;">
+                <option value="km" selected>km</option>
+                <option value="miles">miles</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin:-4px 0 8px 0;">
+            <span class="badge-sub" id="badge_len_miles">16.149 miles (÷1.61)</span>
+          </div>
+
+          <!-- Required Flow Q_req -->
+          <div class="irow">
+            <label>Required Flow (Q) <span class="tip" data-tip="Target contract gas delivery rate">ℹ</span></label>
+            <div class="iw">
+              <input type="number" id="iqr" value="10.0" min="0.001" max="1000" step="0.001" oninput="onQReqChange('mms')">
+              <span class="ubit">MMSCFD</span>
+            </div>
+          </div>
+          <div class="flow-sync-pill">
+            <span>≈ <strong id="badge_q_scfh">416,667</strong> scf/h</span>
+            <span>|</span>
+            <span>≈ <strong id="badge_q_scmh">11,799</strong> scm/h</span>
+          </div>
+
+          <!-- Thresholds -->
+          <div class="irow">
+            <label>Min P2 Delivery Threshold</label>
+            <div class="iw">
+              <input type="number" id="ithr" value="50" min="15" max="1500" step="1" oninput="onSectionAChange()">
+              <span class="ubit" id="u_thr">psia</span>
+            </div>
+          </div>
+
+          <div class="irow">
+            <label>Max Velocity Limit <span class="tip" data-tip="Standard safety limit is 30 m/s (98.4 ft/s)">ℹ</span></label>
+            <div class="iw">
+              <input type="number" id="ivlim" value="30" min="5" max="50" step="0.5" oninput="onSectionAChange()">
+              <span class="ubit">m/s</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ================= SECTION B: INTERACTIVE TUNING CONTROLS ================= -->
+      <div class="sec-header sec-b-hdr">
+        <span>🎛️ Section B — Interactive Tuning</span>
+        <span class="live-tag-pill">⚡ LIVE</span>
+      </div>
+
+      <div style="padding: 0 10px;">
+        <!-- Auto-Find Optimal Button -->
+        <button class="auto-find-btn" onclick="autoFindOptimal()">
+          ⚡ Auto-Find Optimal I.D. & P2
+        </button>
+
+        <!-- Tuning Card 1: Pipe Size & I.D. -->
+        <div class="tuning-card" id="card_pipe_geom">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:0.82em;font-weight:800;color:#1a5276;">1. Pipe Size & Internal Diameter (I.D.)</span>
+            <span id="active_size_badge" style="font-size:0.75em;background:#2471a3;color:#fff;padding:2px 7px;border-radius:4px;font-weight:800;">8" NB</span>
+          </div>
+
+          <!-- Standard Quick Pills -->
+          <div class="pipe-pills-wrap" id="pipePills"></div>
+
+          <!-- Direct Geometry Inputs -->
+          <div class="geom-inputs-row">
+            <div class="geom-field">
+              <label>O.D. (in)</label>
+              <input type="number" id="geom_od" value="8.625" step="0.001" oninput="onGeomInput('od')">
+            </div>
+            <div class="geom-field">
+              <label>Wall (in)</label>
+              <input type="number" id="geom_th" value="0.217" step="0.001" oninput="onGeomInput('th')">
+            </div>
+            <div class="geom-field">
+              <label>I.D. (in)</label>
+              <input type="number" id="geom_id" value="8.191" step="0.001" oninput="onGeomInput('id')">
+            </div>
+          </div>
+
+          <!-- Continuous I.D. Slider -->
+          <div style="margin-top:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.73em;color:#5d6d7e;font-weight:700;">
+              <span>Freely Explore I.D.:</span>
+              <span id="label_slider_id">8.191 in</span>
+            </div>
+            <input type="range" id="slider_id" min="1.0" max="24.0" step="0.05" value="8.191" class="p2-slider-input" oninput="onIdSliderChange(this.value)" style="accent-color:#2471a3;">
+          </div>
+        </div>
+
+        <!-- Tuning Card 2: Outlet Pressure P2 -->
+        <div class="tuning-card" id="card_p2_tune" style="border-color:#a3e4d7;">
+          <div class="p2-topline">
+            <span style="font-size:0.82em;font-weight:800;color:#117864;">2. Outlet Pressure P2 (Tuning)</span>
+            <span class="p2-val-badge" id="p2_live_tag">60.0 psia</span>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="range" id="slider_p2" min="15" max="164" step="0.5" value="60" class="p2-slider-input" oninput="onP2SliderChange(this.value)">
+            <input type="number" id="input_p2" value="60.0" min="15" max="164" step="0.5" oninput="onP2InputChange(this.value)" style="width:72px;padding:5px 4px;border:1.5px solid #27ae60;border-radius:6px;font-weight:800;font-size:0.9em;text-align:center;color:#196f3d;">
+            <span style="font-size:0.78em;font-weight:800;color:#555;">psia</span>
+          </div>
+
+          <div class="slider-subinfo">
+            <span id="p2_min_label">Min: 15.0 psia</span>
+            <span id="p2_dp_label" style="color:#d35400;">ΔP: 104.7 psi</span>
+            <span id="p2_max_label">Max: 164.2 psia</span>
+          </div>
+        </div>
+
+        <!-- Warning Banner for Sizing Infeasibility -->
+        <div id="tuningWarningBanner" style="display:none;background:#fef5e7;border:1.5px solid #f39c12;border-radius:7px;padding:9px 11px;font-size:0.78em;color:#935116;font-weight:700;margin-top:6px;line-height:1.4;">
+        </div>
+      </div>
+
+      <!-- Collapsible Theoretical Equations Accordion (collapsed by default) -->
+      <div class="acc" style="margin-top:10px;">
+        <div class="acc-hd closed" onclick="toggleAcc(this)">
+          <span class="ico">🔬</span>Theoretical Equations (G, E, Z, T, f)<span class="arr">▼</span>
+        </div>
+        <div class="acc-body hidden">
+          <div class="eq-tabs">
+            <div class="eq-t active" onclick="setEq('excel_master',this)">Excel Master (Panhandle B)</div>
+            <div class="eq-t" onclick="setEq('a',this)">Panhandle A</div>
+            <div class="eq-t" onclick="setEq('b',this)">Panhandle B (Full)</div>
+            <div class="eq-t" onclick="setEq('g',this)">General</div>
+          </div>
+          <div class="eq-box" id="eqBox" style="font-size:0.75em;">
+            <div><span class="ek">Q</span> = 0.00128089 × [(P₁²−P₂²)/L]^<span class="ev">0.51</span> × ID^<span class="ev">2.53</span></div>
+            <div class="en">▶ Verified Excel Master Mode — joy sarkar hydraulic calculation</div>
+          </div>
+          <div class="srow">
+            <div class="sl-top"><label>Specific Gravity G</label><span class="sl-val" id="sv_g">0.60</span></div>
+            <input type="range" id="sr_g" min=".55" max=".80" step=".005" value=".60" oninput="sv('g',this.value)">
+          </div>
+          <div class="srow">
+            <div class="sl-top"><label>Pipeline Efficiency E</label><span class="sl-val" id="sv_e">0.92</span></div>
+            <input type="range" id="sr_e" min=".80" max="1.00" step=".01" value=".92" oninput="sv('e',this.value)">
+          </div>
+          <div class="srow">
+            <div class="sl-top"><label>Compressibility Z</label><span class="sl-val" id="sv_z">0.90</span></div>
+            <input type="range" id="sr_z" min=".75" max="1.00" step=".005" value=".90" oninput="sv('z',this.value)">
+          </div>
+          <div class="srow">
+            <div class="sl-top"><label>Avg Temperature</label><span class="sl-val" id="sv_t">30 °C</span></div>
+            <input type="range" id="sr_t" min="-10" max="80" step="1" value="30" oninput="sv('t',this.value+'°C')">
+          </div>
+          <div class="srow">
+            <div class="sl-top"><label>Friction Factor f</label><span class="sl-val" id="sv_f">0.0075</span></div>
+            <input type="range" id="sr_f" min=".004" max=".020" step=".0005" value=".0075" oninput="sv('f',parseFloat(this.value).toFixed(4))">
+          </div>
+        </div>
+      </div>
+
+      <!-- RUN -->
+      <div style="padding:12px 14px 20px;">
+        <button class="run-btn" id="runBtn" onclick="runSim()">
+          ▶&nbsp; Re-Run Full Sweep & Report
+        </button>
+        <div style="text-align:center;font-size:.7em;color:#bbb;margin-top:5px;">
+          Interactive live tuning updates instantly | Shortcut: Ctrl + Enter
+        </div>
+      </div>
+
+    </div><!-- /sidebar -->
+
+    <!-- ========== WORKSPACE ========== -->
+    <div class="workspace" id="workspace">
+
+      <!-- Result Cards -->
+      <div class="rcards" id="rcards">
+        <div class="rcard">
+          <div class="rl">Optimal Diameter</div>
+          <div class="rv" id="rc0">—</div>
+          <div class="ru">inches NB</div>
+        </div>
+        <div class="rcard">
+          <div class="rl">Achieved Flow</div>
+          <div class="rv" id="rc1">—</div>
+          <div class="ru">MMSCFD</div>
+        </div>
+        <div class="rcard">
+          <div class="rl">Outlet Pressure</div>
+          <div class="rv" id="rc2">—</div>
+          <div class="ru" id="ru2">psig</div>
+        </div>
+        <div class="rcard">
+          <div class="rl">Gas Velocity</div>
+          <div class="rv" id="rc3">—</div>
+          <div class="ru">m/s</div>
+        </div>
+        <div class="rcard">
+          <div class="rl">Total ΔP</div>
+          <div class="rv" id="rc4">—</div>
+          <div class="ru">psi</div>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div id="statusDiv"></div>
+
+      <!-- Pipeline Visualization -->
+      <div class="card" id="vizCard" style="flex-shrink:0 !important; min-height:470px !important; display:block !important;">
+        <div class="card-hd"
+          style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span>🌊 Real-Time Gas Pipeline Simulation</span>
+            <span class="hd-extra" id="vizInfo"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:0.82em;">
+            <!-- Visual Mode Selector -->
+            <label style="font-size:0.85em;color:var(--muted);font-weight:600;">Mode:</label>
+            <select id="vizMode" onchange="setVizMode(this.value)"
+              style="padding:4px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:0.85em;background:#fff;cursor:pointer;font-weight:600;color:var(--pri-lt);">
+              <option value="gas">💨 Natural Gas Stream</option>
+              <option value="heatmap">🌡️ Pressure Heatmap</option>
+              <option value="velocity">⚡ Velocity Vectors</option>
+            </select>
+            <!-- Animation Play/Pause -->
+            <button id="vizPauseBtn" onclick="toggleVizAnim()" class="small-btn"
+              style="padding:4px 10px;font-size:0.82em;">⏸ Pause</button>
+            <!-- Animation Speed -->
+            <select id="vizSpeed" onchange="setVizSpeed(this.value)"
+              style="padding:4px 6px;border:1.5px solid var(--border);border-radius:6px;font-size:0.85em;background:#fff;cursor:pointer;">
+              <option value="0.5">0.5x</option>
+              <option value="1.0" selected>1.0x</option>
+              <option value="2.0">2.0x</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body" id="vizCardBody" style="padding:10px;position:relative;display:block;">
+          <canvas id="vizCanvas" height="380"
+            style="cursor:crosshair;background:#061424;width:100%;height:380px;display:block;border-radius:9px;"></canvas>
+          <div class="legend" id="vizLegend"
+            style="justify-content:space-between;align-items:center;padding:6px 4px 2px 4px;">
+            <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+              <div class="legend-item">
+                <div class="leg-dot" style="background:#e74c3c;border-radius:50%;"></div>Inlet (P1) Gauge
+              </div>
+              <div class="legend-item">
+                <div class="leg-dot" style="background:#5a95bd;"></div>Steel Pipe + Gas Vapor
+              </div>
+              <div class="legend-item">
+                <div class="leg-dot" style="background:#f39c12;"></div>Compressor
+              </div>
+              <div class="legend-item">
+                <div class="leg-dot" style="background:#27ae60;border-radius:50%;"></div>Delivery (P2) Gauge
+              </div>
+              <div class="legend-item">
+                <div class="leg-dot" style="background:#00d2ff;"></div>Burner Flame
+              </div>
+            </div>
+            <div style="font-size:0.82em;color:var(--pri-xlt);font-style:italic;font-weight:600;">
+              💡 Hover cursor over pipeline to inspect local pressure & velocity
+            </div>
+          </div>
+          <div id="vizCapt" style="text-align:center;font-size:.78em;color:#2c3e50;margin-top:5px;font-weight:700;">
+            Run simulation to see animation
+          </div>
+        </div>
+      </div>
+
+            <!-- Results Tabs -->
+      <div class="card" id="resultsCard" style="flex-shrink:0 !important; min-height:520px !important; display:block !important;">
+        <div class="tabs">
+          <button class="tbtn active" onclick="showT('t1',this)">📊 P2 Sweep Table (Excel View)</button>
+          <button class="tbtn" onclick="showT('t2',this)">📏 Compare Pipe Sizes</button>
+          <button class="tbtn" onclick="showT('t3',this)">📈 Pressure Profile</button>
+          <button class="tbtn" onclick="showT('t4',this)">📉 Flow vs Diameter</button>
+          <button class="tbtn" onclick="showT('t5',this)">🗺️ Segment Profile</button>
+          <button class="tbtn" onclick="showT('t6',this)">🔬 Report</button>
+        </div>
+
+        <!-- Tab 1: P2 Sweep Table (Excel View) -->
+        <div class="tpane active" id="t1">
+          <div class="tbl-toolbar">
+            <div style="font-size:0.82em;font-weight:700;color:#1a4a73;">
+              📋 P2 Sweep Table for Selected Pipe: <span id="excelTblPipeLabel" style="color:#0b2545;font-weight:900;">8" NB (ID 8.191")</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:0.8em;">
+              <span style="font-weight:700;color:#555;">Sweep Step:</span>
+              <select id="p2SweepStep" onchange="renderP2SweepTable()" style="padding:3px 6px;border:1.5px solid #cad8ea;border-radius:5px;font-weight:700;background:#fff;cursor:pointer;">
+                <option value="2.5">2.5 psia</option>
+                <option value="5" selected>5.0 psia</option>
+                <option value="10">10.0 psia</option>
+              </select>
+              <span style="font-size:0.75em;color:#888;font-style:italic;">💡 Click any row to snap P2 slider</span>
+            </div>
+          </div>
+          <div class="excel-p2-table-wrap" id="p2SweepTableDiv">
+            <div style="text-align:center;color:#bbb;padding:40px;font-size:.88em;">⏳ Generating Excel Sweep Table...</div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Compare Pipe Sizes -->
+        <div class="tpane" id="t2">
+          <div id="tableDiv" style="overflow-x:auto;">
+            <div style="text-align:center;color:#bbb;padding:40px;font-size:.88em;">⏳ Run simulation to see comparison table...</div>
+          </div>
+        </div>
+        <div class="tpane" id="t3"><canvas id="fChart" height="380"></canvas></div>
+        <div class="tpane" id="t4"><canvas id="sChart" height="380"></canvas></div>
+        <div class="tpane" id="t6">
+          <div id="detailDiv" style="color:#bbb;text-align:center;padding:40px;">Run simulation to see detailed report
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /workspace -->
+  </div><!-- /app -->
+
+  <!-- ===== MODAL ===== -->
+  <div class="modal-overlay" id="modal" onclick="closeModal(event)">
+    <div class="modal">
+      <h2 id="modalTitle">Load Project</h2>
+      <textarea id="modalTA" placeholder="Paste saved project JSON here..."></textarea>
+      <div class="modal-btns">
+        <button class="mbtn cancel" onclick="closeModal()">Cancel</button>
+        <button class="mbtn ok" onclick="doLoadProject()">Load</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== NOTIFICATION ===== -->
+  <div class="notif" id="notif"></div>
+
+  <!-- ===== PRINT AREA ===== -->
+  <div id="printArea" style="display:none;"></div>
+
+  <script>
+    // ======================= CONSTANTS & MASTER ENGINE =======================
+    const ATM = 14.73, TB = 520, PB = 14.73, FPS2M = 0.3048;
+    const PI = Math.PI;
+    const SCFD_TO_SCMH = 1178.4; // 1 MMSCFD ≈ 1178.4 scm/hr
+
+    // Standard ANSI / API 5L Transmission Pipe Catalog
+    const PIPES = [
+      { nb: 1,   od: 1.315, w: 0.133, id: 1.049 },
+      { nb: 1.5, od: 1.900, w: 0.145, id: 1.610 },
+      { nb: 2,   od: 2.375, w: 0.154, id: 2.067 },
+      { nb: 3,   od: 3.500, w: 0.216, id: 3.068 },
+      { nb: 4,   od: 4.500, w: 0.237, id: 4.026 },
+      { nb: 6,   od: 6.625, w: 0.280, id: 6.065 },
+      { nb: 8,   od: 8.625, w: 0.217, id: 8.191 }, // Verified Excel Master Project Standard
+      { nb: 10,  od: 10.750, w: 0.279, id: 10.192 },
+      { nb: 12,  od: 12.750, w: 0.330, id: 12.090 },
+      { nb: 14,  od: 14.000, w: 0.375, id: 13.250 },
+      { nb: 16,  od: 16.000, w: 0.375, id: 15.250 },
+      { nb: 18,  od: 18.000, w: 0.375, id: 17.250 },
+      { nb: 20,  od: 20.000, w: 0.375, id: 19.250 },
+      { nb: 24,  od: 24.000, w: 0.375, id: 23.250 },
+    ];
+
+    const COLORS = ['#3498db', '#2ecc71', '#e67e22', '#9b59b6', '#1abc9c', '#e74c3c', '#f39c12', '#34495e', '#16a085', '#8e44ad'];
+
+    // ======================= APPLICATION STATE =======================
+    let eqMode = 'excel_master'; // Primary default mode: Verified Excel Master Panhandle B
+    let currentNB = 8;
+    let currentOD = 8.625;
+    let currentThick = 0.217;
+    let currentID = 8.191;
+    let currentP2 = 60.0; // In psia
+    let isInputsLocked = false;
+    let selNbs = [4, 6, 8, 10, 12, 14, 16];
+    let segments = [];
+    let lastInp = null, lastRes = null;
+    let animT = 0, animRAF = null;
+    let segIdCnt = 1;
+
+    // ======================= MASTER EXCEL HYDRAULIC EQUATIONS =======================
+    // Q_MMSCFD = 0.00128089 * ((P1^2 - P2^2)/L)^0.51 * ID^2.53
+    function calcExcelPoint(P1_psia, P2_psia, L_miles, ID) {
+      if (P1_psia <= P2_psia || P2_psia <= 0 || L_miles <= 0 || ID <= 0) {
+        return { Q_MMSCFD: 0, Q_scfh: 0, Q_scmh: 0, V_fps: 0, V_mps: 0, valid: false };
+      }
+      const dP2_L = (P1_psia * P1_psia - P2_psia * P2_psia) / L_miles;
+      const Q_MMSCFD = 0.00128089 * Math.pow(dP2_L, 0.51) * Math.pow(ID, 2.53);
+      const Q_scfh = (Q_MMSCFD * 1e6) / 24;
+      const Q_scmh = Q_scfh / 35.3147;
+      const V_fps = (0.75 * Q_scfh) / (ID * ID * P2_psia);
+      const V_mps = V_fps / 3.28;
+      return { Q_MMSCFD, Q_scfh, Q_scmh, V_fps, V_mps, valid: true };
+    }
+
+    // ======================= INITIALIZATION =======================
+    (function () {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      buildPipePills();
+      addPipeSegment('Transmission Line', 26);
+      resizeAllCanvases();
+      drawEmptyViz();
+      ['pChart', 'fChart', 'sChart'].forEach(id => drawEmpty(id));
+
+      // Initial run & sync
+      onSectionAChange();
+      document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') runSim(); });
+      window.addEventListener('resize', resizeAllCanvases);
+    })();
+
+    function resizeAllCanvases() {
+      ['vizCanvas', 'pChart', 'fChart', 'sChart'].forEach(id => {
+        const c = document.getElementById(id);
+        if (!c) return;
+        const parentEl = c.parentElement;
+        const parentW = parentEl ? parentEl.offsetWidth : 0;
+        c.width = Math.max(320, (parentW > 60 ? parentW - 20 : 900));
+        c.height = 380;
+        c.style.height = '380px';
+        c.style.display = 'block';
+        c.style.width = '100%';
+      });
+    }
+
+    function sv(key, val) { document.getElementById('sv_' + key).textContent = val; }
+
+    function toggleAcc(hd) {
+      hd.classList.toggle('closed');
+      hd.nextElementSibling.classList.toggle('hidden');
+    }
+
+    // ======================= WORKFLOW: SECTION A CONTROLS =======================
+    function toggleLockInputs() {
+      isInputsLocked = !isInputsLocked;
+      const btn = document.getElementById('lockInputsBtn');
+      const inputs = ['ip1', 'punit', 'ilen', 'ilenU', 'iqr', 'ithr', 'ivlim'];
+      inputs.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = isInputsLocked;
+      });
+      if (isInputsLocked) {
+        btn.textContent = '🔒 Locked';
+        btn.className = 'lock-btn locked';
+        btn.title = 'Inputs are locked. Click to unlock.';
+      } else {
+        btn.textContent = '🔓 Unlocked';
+        btn.className = 'lock-btn';
+        btn.title = 'Click to lock inputs.';
+      }
+    }
+
+    function onSectionAChange() {
+      const p1Raw = parseFloat(document.getElementById('ip1').value) || 0;
+      const punit = document.getElementById('punit').value;
+      const P1_psia = punit === 'psia' ? p1Raw : punit === 'bar' ? p1Raw * 14.5038 : p1Raw + ATM;
+      document.getElementById('badge_p1_psia').textContent = P1_psia.toFixed(2) + ' psia';
+
+      const LRaw = parseFloat(document.getElementById('ilen').value) || 0;
+      const lunit = document.getElementById('ilenU').value;
+      const L_miles = lunit === 'miles' ? LRaw : LRaw / 1.61;
+      document.getElementById('badge_len_miles').textContent = L_miles.toFixed(3) + ' miles (÷1.61)';
+
+      const qReq = parseFloat(document.getElementById('iqr').value) || 0;
+      const q_scfh = (qReq * 1e6) / 24;
+      const q_scmh = q_scfh / 35.3147;
+      document.getElementById('badge_q_scfh').textContent = Math.round(q_scfh).toLocaleString();
+      document.getElementById('badge_q_scmh').textContent = Math.round(q_scmh).toLocaleString();
+
+      // Update P2 slider limits based on P1_psia
+      const minP2 = 15;
+      const maxP2 = Math.max(16, Math.floor((P1_psia - 0.5) * 2) / 2);
+      const sP2 = document.getElementById('slider_p2');
+      const iP2 = document.getElementById('input_p2');
+      sP2.min = minP2;
+      sP2.max = maxP2;
+      iP2.min = minP2;
+      iP2.max = maxP2;
+
+      document.getElementById('p2_min_label').textContent = 'Min: ' + minP2.toFixed(1) + ' psia';
+      document.getElementById('p2_max_label').textContent = 'Max: ' + maxP2.toFixed(1) + ' psia';
+
+      if (currentP2 > maxP2) currentP2 = Math.max(minP2, maxP2 - 20);
+      sP2.value = currentP2;
+      iP2.value = currentP2.toFixed(1);
+
+      updateLiveTuning();
+      renderP2SweepTable();
+    }
+
+    function onQReqChange(mode) {
+      onSectionAChange();
+    }
+
+    // ======================= WORKFLOW: SECTION B CONTROLS =======================
+    function buildPipePills() {
+      const wrap = document.getElementById('pipePills');
+      wrap.innerHTML = '';
+      PIPES.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pipe-pill' + (p.nb === currentNB ? ' active' : '');
+        btn.id = 'pill_' + p.nb;
+        btn.textContent = p.nb + '"';
+        btn.onclick = () => selectPipeSize(p.nb);
+        wrap.appendChild(btn);
+      });
+    }
+
+    function selectPipeSize(nb) {
+      const p = PIPES.find(x => x.nb === nb);
+      if (!p) return;
+      currentNB = p.nb;
+      currentOD = p.od;
+      currentThick = p.w;
+      currentID = p.id;
+
+      document.querySelectorAll('.pipe-pill').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById('pill_' + nb);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      document.getElementById('active_size_badge').textContent = nb + '" NB';
+      document.getElementById('geom_od').value = p.od.toFixed(3);
+      document.getElementById('geom_th').value = p.w.toFixed(3);
+      document.getElementById('geom_id').value = p.id.toFixed(3);
+      document.getElementById('slider_id').value = p.id;
+      document.getElementById('label_slider_id').textContent = p.id.toFixed(3) + ' in';
+
+      updateLiveTuning();
+      renderP2SweepTable();
+    }
+
+    function onGeomInput(which) {
+      let od = parseFloat(document.getElementById('geom_od').value) || 0;
+      let th = parseFloat(document.getElementById('geom_th').value) || 0;
+      let id = parseFloat(document.getElementById('geom_id').value) || 0;
+
+      if (which === 'od' || which === 'th') {
+        id = Math.max(0.1, od - 2 * th);
+        document.getElementById('geom_id').value = id.toFixed(3);
+      } else if (which === 'id') {
+        if (od > id) {
+          th = (od - id) / 2;
+          document.getElementById('geom_th').value = th.toFixed(3);
+        } else {
+          od = id + 2 * th;
+          document.getElementById('geom_od').value = od.toFixed(3);
+        }
+      }
+
+      currentOD = od;
+      currentThick = th;
+      currentID = id;
+
+      // Check if matches known NB
+      const match = PIPES.find(p => Math.abs(p.id - id) < 0.05);
+      currentNB = match ? match.nb : (id.toFixed(1) + '" Custom');
+      document.getElementById('active_size_badge').textContent = currentNB + (match ? '" NB' : '');
+      document.querySelectorAll('.pipe-pill').forEach(b => b.classList.remove('active'));
+      if (match) {
+        const b = document.getElementById('pill_' + match.nb);
+        if (b) b.classList.add('active');
+      }
+
+      document.getElementById('slider_id').value = id;
+      document.getElementById('label_slider_id').textContent = id.toFixed(3) + ' in';
+
+      updateLiveTuning();
+      renderP2SweepTable();
+    }
+
+    function onIdSliderChange(val) {
+      const id = parseFloat(val);
+      document.getElementById('geom_id').value = id.toFixed(3);
+      onGeomInput('id');
+    }
+
+    function onP2SliderChange(val) {
+      currentP2 = parseFloat(val);
+      document.getElementById('input_p2').value = currentP2.toFixed(1);
+      updateLiveTuning();
+      highlightActiveSweepRow();
+    }
+
+    function onP2InputChange(val) {
+      currentP2 = parseFloat(val) || 15;
+      document.getElementById('slider_p2').value = currentP2;
+      updateLiveTuning();
+      highlightActiveSweepRow();
+    }
+
+    function snapToP2(p2) {
+      currentP2 = parseFloat(p2);
+      document.getElementById('slider_p2').value = currentP2;
+      document.getElementById('input_p2').value = currentP2.toFixed(1);
+      updateLiveTuning();
+      highlightActiveSweepRow();
+    }
+
+    // ======================= REAL-TIME LIVE TUNING ENGINE =======================
+    function updateLiveTuning() {
+      const p1Raw = parseFloat(document.getElementById('ip1').value) || 0;
+      const punit = document.getElementById('punit').value;
+      const P1_psia = punit === 'psia' ? p1Raw : punit === 'bar' ? p1Raw * 14.5038 : p1Raw + ATM;
+      const LRaw = parseFloat(document.getElementById('ilen').value) || 0;
+      const lunit = document.getElementById('ilenU').value;
+      const L_miles = lunit === 'miles' ? LRaw : LRaw / 1.61;
+      const qReq = parseFloat(document.getElementById('iqr').value) || 0;
+      const P2_min = parseFloat(document.getElementById('ithr').value) || 30;
+      const V_lim = parseFloat(document.getElementById('ivlim').value) || 30;
+
+      // P2 live badges
+      document.getElementById('p2_live_tag').textContent = currentP2.toFixed(1) + ' psia';
+      const dP = Math.max(0, P1_psia - currentP2);
+      document.getElementById('p2_dp_label').textContent = 'ΔP: ' + dP.toFixed(1) + ' psi';
+
+      // Master Calculation
+      const pt = calcExcelPoint(P1_psia, currentP2, L_miles, currentID);
+
+      const meetsFlow = pt.Q_MMSCFD >= qReq;
+      const meetsPres = currentP2 >= P2_min;
+      const meetsVel = pt.V_mps <= V_lim;
+      const isOpt = meetsFlow && meetsPres && meetsVel;
+
+      // Update KPI Cards
+      const cards = document.getElementById('rcards').querySelectorAll('.rcard');
+      const setCard = (i, v, cls, u) => {
+        cards[i].querySelector('.rv').textContent = v;
+        cards[i].className = 'rcard ' + cls;
+        if (u) cards[i].querySelector('.ru').textContent = u;
+      };
+      setCard(0, (typeof currentNB === 'number' ? currentNB + '"' : currentNB), isOpt ? 'ok' : 'warn', 'ID ' + currentID.toFixed(3) + '"');
+      setCard(1, pt.Q_MMSCFD.toFixed(3), meetsFlow ? 'ok' : 'err', 'MMSCFD (' + Math.round(pt.Q_scfh).toLocaleString() + ' scf/h)');
+      setCard(2, currentP2.toFixed(1), meetsPres ? 'ok' : 'err', 'psia (' + (currentP2 - ATM).toFixed(1) + ' psig)');
+      setCard(3, pt.V_mps.toFixed(2), meetsVel ? 'ok' : 'warn', 'm/s (' + pt.V_fps.toFixed(1) + ' ft/s)');
+      setCard(4, dP.toFixed(1) + ' psi', '');
+
+      // Status Banner
+      const div = document.getElementById('statusDiv');
+      if (isOpt) {
+        div.innerHTML = `<div class="sbar ok"><div class="sdot g"></div>
+          <div style="flex:1;">✅ <strong>Optimal Operating Point:</strong> Flow <strong>${pt.Q_MMSCFD.toFixed(4)} MMSCFD</strong> ≥ ${qReq} MMSCFD · 
+          Outlet P2 <strong>${currentP2.toFixed(1)} psia</strong> (${(currentP2 - ATM).toFixed(1)} psig) ≥ Min ${P2_min} psia · 
+          Velocity <strong>${pt.V_mps.toFixed(1)} m/s</strong> (${pt.V_fps.toFixed(1)} ft/s) ≤ Safety Limit ${V_lim} m/s</div>
+        </div>`;
+      } else {
+        let reasons = [];
+        if (!meetsFlow) reasons.push(`Flow ${pt.Q_MMSCFD.toFixed(3)} &lt; Required ${qReq} MMSCFD`);
+        if (!meetsPres) reasons.push(`P2 ${currentP2.toFixed(1)} psia &lt; Min ${P2_min} psia`);
+        if (!meetsVel) reasons.push(`Velocity ${pt.V_mps.toFixed(1)} m/s &gt; Max ${V_lim} m/s`);
+        div.innerHTML = `<div class="sbar warn"><div class="sdot y"></div>
+          <div style="flex:1;">⚠️ <strong>Operating Notice:</strong> Current point: ${reasons.join(' · ')}. Tune P2 slider or adjust pipe diameter.</div>
+        </div>`;
+      }
+
+      // Check feasibility across entire P2 range for warning banner
+      let canMeet = false;
+      for (let pTest = 15; pTest <= P1_psia - 0.5; pTest += 1) {
+        const testPt = calcExcelPoint(P1_psia, pTest, L_miles, currentID);
+        if (testPt.Q_MMSCFD >= qReq && testPt.V_mps <= V_lim && pTest >= P2_min) {
+          canMeet = true;
+          break;
+        }
+      }
+      const warnBanner = document.getElementById('tuningWarningBanner');
+      if (!canMeet) {
+        warnBanner.style.display = 'block';
+        warnBanner.innerHTML = `⚠️ <strong>Current I.D. (${currentID.toFixed(3)}") cannot meet target Q (${qReq} MMSCFD) within velocity limit (${V_lim} m/s)</strong> — please increase pipe diameter or increase inlet pressure.`;
+      } else {
+        warnBanner.style.display = 'none';
+      }
+
+      // Canvas Real-Time Update
+      const fakeInp = {
+        p1r: P1_psia - ATM,
+        p2r: currentP2 - ATM,
+        punit: 'psig',
+        P1: P1_psia,
+        P2: currentP2,
+        Pthr: P2_min,
+        qReq: qReq,
+        L_km_total: LRaw,
+        Vlim: V_lim
+      };
+      const fakeRes = {
+        nb: typeof currentNB === 'number' ? currentNB : 8,
+        D: currentID,
+        Qmax: pt.Q_MMSCFD,
+        P2p: currentP2,
+        P2psig: currentP2 - ATM,
+        V: pt.V_mps,
+        meetsFlow, meetsPres, meetsVel, isOpt,
+        dP,
+        nodes: [
+          { label: 'Source', type: 'source', P: P1_psia, P_psig: P1_psia - ATM },
+          { label: 'Transmission', type: 'pipe', P: currentP2, P_psig: currentP2 - ATM, V: pt.V_mps, L_km: LRaw, dP },
+          { label: 'Delivery', type: 'delivery', P: currentP2, P_psig: currentP2 - ATM }
+        ]
+      };
+      lastInp = fakeInp;
+      lastRes = [fakeRes];
+      startAnim(fakeInp, [fakeRes]);
+    }
+
+    // ======================= P2 SWEEP TABLE (EXCEL MASTER VIEW) =======================
+    function renderP2SweepTable() {
+      const p1Raw = parseFloat(document.getElementById('ip1').value) || 0;
+      const punit = document.getElementById('punit').value;
+      const P1_psia = punit === 'psia' ? p1Raw : punit === 'bar' ? p1Raw * 14.5038 : p1Raw + ATM;
+      const LRaw = parseFloat(document.getElementById('ilen').value) || 0;
+      const lunit = document.getElementById('ilenU').value;
+      const L_km = lunit === 'miles' ? LRaw * 1.61 : LRaw;
+      const L_miles = lunit === 'miles' ? LRaw : LRaw / 1.61;
+      const qReq = parseFloat(document.getElementById('iqr').value) || 0;
+      const P2_min = parseFloat(document.getElementById('ithr').value) || 30;
+      const V_lim = parseFloat(document.getElementById('ivlim').value) || 30;
+      const step = parseFloat(document.getElementById('p2SweepStep').value) || 5.0;
+
+      document.getElementById('excelTblPipeLabel').textContent = `${currentNB}" NB (OD ${currentOD.toFixed(3)}", Wall ${currentThick.toFixed(3)}", ID ${currentID.toFixed(3)}")`;
+
+      p2SweepRows = [];
+      let optimalFound = null;
+
+      const p2_start = Math.floor((P1_psia - step) * 2) / 2;
+      for (let p2 = p2_start; p2 >= P2_min; p2 -= step) {
+        const pt = calcExcelPoint(P1_psia, p2, L_miles, currentID);
+        const meetsQ = pt.Q_MMSCFD >= qReq;
+        const meetsV = pt.V_mps <= V_lim;
+        const meetsP = p2 >= P2_min;
+        const isOpt = meetsQ && meetsV && meetsP;
+
+        // Highest P2 meeting criteria is the optimal operating point (minimum compression energy / delta P)
+        if (isOpt && !optimalFound) {
+          optimalFound = { p2, ...pt };
+        }
+
+        p2SweepRows.push({
+          P1_psia, p2, L_km, L_miles, OD: currentOD, Thickness: currentThick, ID: currentID,
+          ...pt, meetsQ, meetsV, meetsP, isOpt
+        });
+      }
+      activeOptimalPoint = optimalFound;
+
+      // Render Excel HTML Table
+      let html = `<table class="excel-tbl">
+        <thead>
+          <tr>
+            <th>P1 (psia)</th>
+            <th>P2 (psia)</th>
+            <th>L (km)</th>
+            <th>L (miles)</th>
+            <th>O.D. (in)</th>
+            <th>Thick (in)</th>
+            <th>I.D. (in)</th>
+            <th>Q (MMSCFD)</th>
+            <th>Q (scf/h)</th>
+            <th>Q (scm/h)</th>
+            <th>V (ft/sec)</th>
+            <th>V (m/sec)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>`;
+
+      p2SweepRows.forEach((r, idx) => {
+        const isCurrentTune = Math.abs(r.p2 - currentP2) < (step / 2);
+        let rowClass = '';
+        if (r.isOpt && r.p2 === optimalFound?.p2) rowClass = 'opt-row';
+        else if (isCurrentTune) rowClass = 'active-tune-row';
+        else if (!r.meetsV) rowClass = 'vel-violation';
+        else if (!r.meetsQ) rowClass = 'flow-low';
+
+        let statusBadge = '<span class="badge-err-pill">Flow Low</span>';
+        if (r.isOpt && r.p2 === optimalFound?.p2) {
+          statusBadge = '<span class="badge-opt-pill">⭐ OPTIMAL (Excel)</span>';
+        } else if (r.meetsQ && r.meetsV) {
+          statusBadge = '<span class="badge-ok-pill">✓ Viable</span>';
+        } else if (!r.meetsV) {
+          statusBadge = '<span class="badge-warn-pill">⚠️ High Vel</span>';
+        }
+
+        html += `<tr class="${rowClass}" onclick="snapToP2(${r.p2})" id="p2row_${idx}" title="Click to tune P2 to ${r.p2.toFixed(1)} psia">
+          <td>${r.P1_psia.toFixed(2)}</td>
+          <td style="font-weight:800;color:#0b2545;">${r.p2.toFixed(2)}</td>
+          <td>${r.L_km.toFixed(1)}</td>
+          <td>${r.L_miles.toFixed(2)}</td>
+          <td>${r.OD.toFixed(3)}</td>
+          <td>${r.Thickness.toFixed(3)}</td>
+          <td style="font-weight:700;">${r.ID.toFixed(3)}</td>
+          <td style="font-weight:800;color:${r.meetsQ ? '#1e8449' : '#c0392b'};">${r.Q_MMSCFD.toFixed(4)}</td>
+          <td>${Math.round(r.Q_scfh).toLocaleString()}</td>
+          <td>${Math.round(r.Q_scmh).toLocaleString()}</td>
+          <td>${r.V_fps.toFixed(1)}</td>
+          <td style="font-weight:700;color:${r.meetsV ? '#1e8449' : '#d35400'};">${r.V_mps.toFixed(1)}</td>
+          <td style="text-align:center;">${statusBadge}</td>
+        </tr>`;
+      });
+
+      html += `</tbody></table>`;
+      document.getElementById('p2SweepTableDiv').innerHTML = html;
+    }
+
+    function highlightActiveSweepRow() {
+      const step = parseFloat(document.getElementById('p2SweepStep').value) || 5.0;
+      p2SweepRows.forEach((r, idx) => {
+        const el = document.getElementById('p2row_' + idx);
+        if (!el) return;
+        const isCurrentTune = Math.abs(r.p2 - currentP2) < (step / 2);
+        if (r.isOpt && r.p2 === activeOptimalPoint?.p2) {
+          el.className = 'opt-row';
+        } else if (isCurrentTune) {
+          el.className = 'active-tune-row';
+        } else if (!r.meetsV) {
+          el.className = 'vel-violation';
+        } else if (!r.meetsQ) {
+          el.className = 'flow-low';
+        } else {
+          el.className = '';
+        }
+      });
+    }
+
+    // ======================= AUTO-FIND OPTIMAL I.D. & P2 =======================
+    function autoFindOptimal() {
+      const p1Raw = parseFloat(document.getElementById('ip1').value) || 0;
+      const punit = document.getElementById('punit').value;
+      const P1_psia = punit === 'psia' ? p1Raw : punit === 'bar' ? p1Raw * 14.5038 : p1Raw + ATM;
+      const LRaw = parseFloat(document.getElementById('ilen').value) || 0;
+      const lunit = document.getElementById('ilenU').value;
+      const L_miles = lunit === 'miles' ? LRaw : LRaw / 1.61;
+      const qReq = parseFloat(document.getElementById('iqr').value) || 0;
+      const P2_min = parseFloat(document.getElementById('ithr').value) || 30;
+      const V_lim = parseFloat(document.getElementById('ivlim').value) || 30;
+
+      let bestNB = null;
+      let bestP2 = null;
+
+      // Check standard pipe sizes from smallest to largest
+      for (let i = 0; i < PIPES.length; i++) {
+        const pipe = PIPES[i];
+        // Sweep P2 from P1_psia - 1 down to P2_min with 0.5 psia resolution
+        for (let p2 = Math.floor(P1_psia - 1); p2 >= P2_min; p2 -= 0.5) {
+          const pt = calcExcelPoint(P1_psia, p2, L_miles, pipe.id);
+          if (pt.Q_MMSCFD >= qReq && pt.V_mps <= V_lim) {
+            bestNB = pipe.nb;
+            bestP2 = p2;
+            break; // Stop at highest P2 for this diameter
+          }
+        }
+        if (bestNB !== null) break; // Smallest suitable diameter selected
+      }
+
+      if (bestNB !== null) {
+        selectPipeSize(bestNB);
+        snapToP2(bestP2);
+        notify(`⚡ Found Optimal: ${bestNB}" NB pipe at P2 = ${bestP2.toFixed(1)} psia!`, 'ok');
+      } else {
+        notify('❌ No standard pipe can meet flow within velocity limits. Increase inlet pressure P1.', 'err');
+      }
+    }
+
+    // ======================= RUN SIMULATION (FULL TAB SYNC) =======================
+    function runSim() {
+      const btn = document.getElementById('runBtn');
+      if (btn) {
+        btn.innerHTML = '<span class="spin"></span> Calculating...';
+        btn.disabled = true;
+      }
+      setTimeout(() => {
+        try {
+          _doSim();
+        } catch (err) {
+          console.error('Simulation error:', err);
+          notify('Simulation error: ' + err.message, 'err');
+        } finally {
+          if (btn) {
+            btn.innerHTML = '▶&nbsp; Re-Run Full Sweep & Report';
+            btn.disabled = false;
+          }
+        }
+      }, 30);
+    }
+
+    function _doSim() {
+      onSectionAChange();
+      // Also generate multi-diameter comparison table for Tab 2
+      const inp = getInputs();
+      lastInp = inp;
+      const sorted = [...selNbs].sort((a, b) => a - b);
+      const results = [];
+      sorted.forEach(nb => {
+        const pipe = PIPES.find(p => p.nb === nb);
+        if (!pipe) return;
+        const D = pipe.id;
+        const pt = calcExcelPoint(inp.P1, currentP2, inp.L_mi_total, D);
+        const meetsFlow = pt.Q_MMSCFD >= inp.qReq;
+        const meetsPres = currentP2 >= inp.Pthr;
+        const meetsVel = pt.V_mps <= inp.Vlim;
+        const isOpt = meetsFlow && meetsPres && meetsVel;
+        const dP = inp.P1 - currentP2;
+        const nodes = [
+          { label: 'Source', type: 'source', P: inp.P1, P_psig: inp.P1 - ATM },
+          { label: 'Transmission', type: 'pipe', P: currentP2, P_psig: currentP2 - ATM, V: pt.V_mps, L_km: inp.L_km_total, dP },
+          { label: 'Delivery', type: 'delivery', P: currentP2, P_psig: currentP2 - ATM }
+        ];
+        results.push({ nb, pipe, D, Qmax: pt.Q_MMSCFD, P2p: currentP2, P2psig: currentP2 - ATM, V: pt.V_mps, meetsFlow, meetsPres, meetsVel, isOpt, dP, nodes });
+      });
+      lastRes = results;
+      renderTable(inp, results);
+      resizeAllCanvases();
+      renderPressureChart();
+      renderFlowChart();
+      renderSegmentChart();
+      renderDetail(inp, results);
+      notify('Excel master calculation & sweeps updated!', 'ok');
+    }
+
+    function getInputs() {
+      const p1Raw = parseFloat(document.getElementById('ip1').value) || 0;
+      const punit = document.getElementById('punit').value;
+      const P1 = punit === 'psia' ? p1Raw : punit === 'bar' ? p1Raw * 14.5038 : p1Raw + ATM;
+      const P2 = currentP2;
+      const Pthr = parseFloat(document.getElementById('ithr').value) || 30;
+      const qReq = parseFloat(document.getElementById('iqr').value) || 0;
+      const LRaw = parseFloat(document.getElementById('ilen').value) || 0;
+      const lunit = document.getElementById('ilenU').value;
+      const L_km_total = lunit === 'miles' ? LRaw * 1.61 : LRaw;
+      const L_mi_total = lunit === 'miles' ? LRaw : LRaw / 1.61;
+      const Vlim = parseFloat(document.getElementById('ivlim').value) || 30;
+      const G = parseFloat(document.getElementById('sr_g').value) || .6;
+      const E = parseFloat(document.getElementById('sr_e').value) || .92;
+      const Z = parseFloat(document.getElementById('sr_z').value) || .90;
+      const Tc = parseFloat(document.getElementById('sr_t').value) || 30;
+      const TR = (Tc + 273.15) * 1.8;
+      const f = parseFloat(document.getElementById('sr_f').value) || .0075;
+      return { p1r: p1Raw, p2r: P2 - ATM, thrr: Pthr, punit, P1, P2, Pthr, qReq, L_km_total, L_mi_total, L_eff: L_mi_total, G, E, Z, TR, Tc, f, Vlim };
+    }
+
+    function setEq(mode, btn) {
+      eqMode = mode;
+      document.querySelectorAll('.eq-t').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (mode === 'excel_master') {
+        document.getElementById('eqBox').innerHTML = '<div><span class="ek">Q</span> = 0.00128089 × [(P₁²−P₂²)/L]^<span class="ev">0.51</span> × ID^<span class="ev">2.53</span></div><div class="en">▶ Verified Excel Master Mode — joy sarkar hydraulic calculation</div>';
+      } else if (mode === 'a') {
+        document.getElementById('eqBox').innerHTML = '<div><span class="ek">Q</span> = 38.77·(Tb/Pb)·E·f<sup>-0.5</sup> × [(P₁²−P₂²)/(G·L·T·Z)]^0.5 × D^2.5</div><div class="en">▶ Panhandle A — Theoretical</div>';
+      } else if (mode === 'b') {
+        document.getElementById('eqBox').innerHTML = '<div><span class="ek">Q</span> = 737·(Tb/Pb)^1.02·E·f<sup>-0.5</sup> × [(P₁²−P₂²)/(G^0.961·L·T·Z)]^0.51 × D^2.53</div><div class="en">▶ Panhandle B — Full Theoretical</div>';
+      } else {
+        document.getElementById('eqBox').innerHTML = '<div><span class="ek">Q</span> = (Tb/Pb)·E·[(P₁²−P₂²)·D^5/(f·G·L·T·Z)]^0.5 × 38.77</div><div class="en">▶ General Flow Equation</div>';
+      }
+      updateLiveTuning();
+      renderP2SweepTable();
+    }
+
+    function addPipeSegment(label, len) {
+      segments.push({ id: segIdCnt++, type: 'pipe', label: label || 'Pipeline', length_km: len || 26, len_unit: 'km' });
+    }
+
+    function renderTable(inp, res) {
+      let html = `<table class="rt"><thead><tr>
+        <th>NB (in)</th><th>I.D. (in)</th><th>O.D. (in)</th><th>Wall (in)</th>
+        <th>Max Flow (MMSCFD)</th><th>Max Flow (scm/hr)</th>
+        <th>Velocity (m/s)</th><th>P2 (psia)</th><th>ΔP (psi)</th>
+        <th>Flow ✓</th><th>Press ✓</th><th>Vel ✓</th><th>Status</th>
+      </tr></thead><tbody>`;
+      res.forEach(r => {
+        const cls = r.isOpt ? 'opt-row' : '';
+        const fB = r.meetsFlow ? '<span class="badge b-ok">✓</span>' : '<span class="badge b-fail">✗</span>';
+        const pB = r.meetsPres ? '<span class="badge b-ok">✓</span>' : '<span class="badge b-fail">✗</span>';
+        const vB = r.meetsVel ? '<span class="badge b-ok">✓</span>' : '<span class="badge b-warn">!</span>';
+        let sB = '<span class="badge b-fail">Not Suitable</span>';
+        if (r.isOpt) sB = '<span class="badge b-opt">✅ OPTIMAL</span>';
+        else if (r.meetsFlow && !r.meetsVel) sB = '<span class="badge b-warn">Vel High</span>';
+        else if (!r.meetsFlow) sB = '<span class="badge b-warn">Flow Low</span>';
+        html += `<tr class="${cls}">
+          <td><strong>${r.nb}"</strong></td><td>${r.D.toFixed(3)}</td><td>${r.pipe.od.toFixed(3)}</td><td>${r.pipe.w.toFixed(3)}</td>
+          <td style="color:${r.meetsFlow ? '#1e8449' : '#c0392b'};font-weight:700;">${r.Qmax.toFixed(4)}</td>
+          <td>${(r.Qmax * SCFD_TO_SCMH).toFixed(0)}</td>
+          <td style="color:${r.meetsVel ? '#1e8449' : '#d68910'};">${r.V.toFixed(2)}</td>
+          <td>${r.P2p.toFixed(1)}</td>
+          <td>${r.dP.toFixed(1)}</td>
+          <td>${fB}</td><td>${pB}</td><td>${vB}</td><td>${sB}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      document.getElementById('tableDiv').innerHTML = html;
+    }
+
+    // ======================= PRESET CASE STUDIES =======================
+    const PRESET_CASES = {
+      feni_chauddagram: {
+        version: 2,
+        equation: 'excel_master',
+        inputs: {
+          p1: 150, p2: 60, thr: 50, punit: 'psig',
+          qReq: 10.0, defL: 26.0, defLu: 'km', vlim: 30,
+          od: 8.625, th: 0.217, id: 8.191, nb: 8,
+          G: 0.60, E: 0.92, Z: 0.88, T: 30, f: 0.0072
+        },
+        selNbs: [4, 6, 8, 10, 12, 14, 16],
+        segments: [{ id: 1, type: 'pipe', label: 'Feni-Chauddagram Main', length_km: 26.0, len_unit: 'km' }]
+      },
+      cumilla: {
+        version: 2,
+        equation: 'excel_master',
+        inputs: {
+          p1: 360, p2: 50, thr: 35, punit: 'psig',
+          qReq: 15.0, defL: 25.0, defLu: 'km', vlim: 30,
+          od: 10.750, th: 0.279, id: 10.192, nb: 10,
+          G: 0.60, E: 0.92, Z: 0.88, T: 30, f: 0.0072
+        },
+        selNbs: [6, 8, 10, 12, 14],
+        segments: [{ id: 1, type: 'pipe', label: 'Cumilla Main', length_km: 25.0, len_unit: 'km' }]
+      },
+      chandpur: {
+        version: 2,
+        equation: 'excel_master',
+        inputs: {
+          p1: 960, p2: 200, thr: 150, punit: 'psig',
+          qReq: 35.0, defL: 35.0, defLu: 'km', vlim: 25,
+          od: 8.625, th: 0.217, id: 8.191, nb: 8,
+          G: 0.59, E: 0.95, Z: 0.85, T: 28, f: 0.0068
+        },
+        selNbs: [6, 8, 10, 12, 14],
+        segments: [{ id: 1, type: 'pipe', label: 'Chandpur Tx', length_km: 35.0, len_unit: 'km' }]
+      }
+    };
+
+    function loadPresetCase(key) {
+      if (!key || !PRESET_CASES[key]) return;
+      const p = PRESET_CASES[key];
+      document.getElementById('ip1').value = p.inputs.p1;
+      document.getElementById('punit').value = p.inputs.punit || 'psig';
+      document.getElementById('ilen').value = p.inputs.defL;
+      document.getElementById('ilenU').value = p.inputs.defLu || 'km';
+      document.getElementById('iqr').value = p.inputs.qReq;
+      document.getElementById('ithr').value = p.inputs.thr;
+      document.getElementById('ivlim').value = p.inputs.vlim;
+      if (p.inputs.nb) selectPipeSize(p.inputs.nb);
+      if (p.inputs.p2) snapToP2(p.inputs.p2);
+      onSectionAChange();
+      notify('Loaded preset: ' + key, 'ok');
+    }
+function initGasParticles() {
+      gasParticles = [];
+      for (let i = 0; i < 60; i++) {
+        gasParticles.push({
+          progress: Math.random(),
+          lateralOffset: (Math.random() - 0.5) * 0.74,
+          size: 2.0 + Math.random() * 2.6,
+          alpha: 0.4 + Math.random() * 0.6,
+          speedFactor: 0.8 + Math.random() * 0.45,
+          trailLength: 7 + Math.random() * 9,
+          hueVariation: Math.random() * 20 - 10
+        });
+      }
+    }
+    initGasParticles();
+
+    function toggleVizAnim() {
+      vizPaused = !vizPaused;
+      const btn = document.getElementById('vizPauseBtn');
+      if (btn) btn.textContent = vizPaused ? '▶ Play' : '⏸ Pause';
+    }
+
+    function setVizMode(m) {
+      vizMode = m;
+    }
+
+    function setVizSpeed(s) {
+      vizSpeed = parseFloat(s) || 1.0;
+    }
+
+    function startAnim(inp, res) {
+      if (animRAF) cancelAnimationFrame(animRAF);
+      const opt = res.find(r => r.isOpt) || res.reduce((a, b) => a.Qmax > b.Qmax ? a : b);
+      animT = 0;
+
+      const cv = document.getElementById('vizCanvas');
+      if (cv && !cv._hasMouseListeners) {
+        cv._hasMouseListeners = true;
+        cv.addEventListener('mousemove', e => {
+          const rect = cv.getBoundingClientRect();
+          vizMouse.active = true;
+          vizMouse.x = (e.clientX - rect.left) * (cv.width / rect.width);
+          vizMouse.y = (e.clientY - rect.top) * (cv.height / rect.height);
+        });
+        cv.addEventListener('mouseleave', () => {
+          vizMouse.active = false;
+        });
+      }
+
+      function loop() {
+        if (!vizPaused) {
+          animT += 0.015 * vizSpeed;
+        }
+        drawViz(inp, opt);
+        animRAF = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function drawViz(inp, r) {
+      const cv = document.getElementById('vizCanvas');
+      if (!cv) return;
+      const W = cv.width, H = cv.height;
+      const ctx = cv.getContext('2d');
+
+      // Deep dark blueprint / control room gradient background
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#061322');
+      bg.addColorStop(0.5, '#040d18');
+      bg.addColorStop(1, '#02070e');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle precision grid lines
+      ctx.strokeStyle = 'rgba(30, 80, 140, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      const nodes = r.nodes || [];
+      if (nodes.length < 2) {
+        drawEmptyViz();
+        return;
+      }
+
+      const ML = 120, MR = 125, pipeY = Math.round(H * 0.52);
+      const pipeNodes = nodes.filter(n => n.type === 'pipe');
+      const totalKm = pipeNodes.reduce((s, n) => s + (n.L_km || 0), 0) || 1;
+
+      const nonPipeW = nodes.reduce((acc, nd) => {
+        if (nd.type === 'compressor') return acc + 56;
+        if (nd.type === 'valve') return acc + 42;
+        return acc;
+      }, 0);
+      const totalW = Math.max(120, W - ML - MR);
+      const availPipeW = Math.max(60, totalW - nonPipeW);
+
+      // Layout node positions cleanly
+      let xCur = ML;
+      const nodeXs = [];
+      nodes.forEach((nd) => {
+        let segW = 0;
+        if (nd.type === 'pipe') {
+          segW = Math.max(35, ((nd.L_km || 1) / totalKm) * availPipeW);
+        } else if (nd.type === 'compressor') {
+          segW = 56;
+        } else if (nd.type === 'valve') {
+          segW = 42;
+        }
+        if (segW > 0) {
+          nodeXs.push({ x: xCur, w: segW, node: nd });
+          xCur += segW;
+        }
+      });
+
+      const pipeH = Math.max(26, Math.min(46, r.nb * 2.2 + 14));
+
+      // 1. Draw Pipes and Inline Equipment
+      nodeXs.forEach(({ x, w, node }, i) => {
+        if (node.type === 'pipe') {
+          const P_start = (i > 0 && nodeXs[i - 1].node.P_psig !== undefined) ? nodeXs[i - 1].node.P_psig : inp.p1r;
+          const P_end = node.P_psig !== undefined ? node.P_psig : inp.p2r;
+
+          // Draw 3D Steel Pipe Shell with Flanges
+          drawSteelPipeSection(ctx, x, pipeY, w, pipeH, r.nb, node.label, node.L_km);
+
+          // Draw Realistic Gas Stream inside
+          drawGasStream(ctx, x, pipeY, w, pipeH, P_start, P_end, r.V, animT, vizMode);
+
+          // Flanges at junctions
+          drawPipeFlange(ctx, x, pipeY, pipeH);
+          drawPipeFlange(ctx, x + w, pipeY, pipeH);
+
+        } else if (node.type === 'compressor') {
+          drawCompressorStation(ctx, x, pipeY, w, pipeH, node.ratio || 1.5, animT);
+          drawPipeFlange(ctx, x, pipeY, pipeH);
+          drawPipeFlange(ctx, x + w, pipeY, pipeH);
+
+        } else if (node.type === 'valve') {
+          drawControlValve(ctx, x, pipeY, w, pipeH, node.dp || 5, animT);
+          drawPipeFlange(ctx, x, pipeY, pipeH);
+          drawPipeFlange(ctx, x + w, pipeY, pipeH);
+        }
+      });
+
+      // 2. Draw Left Source Station & Bourdon Gauge P1
+      const P1_disp = inp.p1r;
+      const maxDialP = Math.max(P1_disp * 1.3, 100);
+      drawStationBox(ctx, ML - 95, pipeY - 28, 80, 56, 'INLET / SOURCE', '#c0392b', '#962d22');
+      drawDialGauge(ctx, ML - 55, pipeY - 50, 24, 'P1 INLET', P1_disp, maxDialP, inp.punit, null, true, 0.4);
+
+      // Pipe connection stub from Source to first flange
+      drawPipeStub(ctx, ML - 15, pipeY, 15, pipeH);
+
+      // 3. Draw Right Delivery Station, Bourdon Gauge P2 & Industrial Burner Flame
+      const finalNode = nodes[nodes.length - 1];
+      const P2_disp = finalNode.P_psig !== undefined ? finalNode.P_psig : (r.P2psig || 0);
+      const isDeliveryOk = P2_disp >= inp.thrr && r.meetsFlow;
+
+      drawPipeStub(ctx, xCur, pipeY, 15, pipeH);
+      drawStationBox(ctx, xCur + 15, pipeY - 28, 85, 56, 'DELIVERY / OUTLET', isDeliveryOk ? '#1e8449' : '#c0392b', isDeliveryOk ? '#145a32' : '#962d22');
+      drawDialGauge(ctx, xCur + 45, pipeY - 50, 24, 'P2 OUTLET', P2_disp, maxDialP, inp.punit, inp.thrr, isDeliveryOk, 0.3);
+
+      // Gas Burner Flare Stack & Dancing Flame on top of Delivery Station
+      drawBurnerStackAndFlame(ctx, xCur + 80, pipeY - 28, isDeliveryOk, animT, r.V);
+
+      // 4. Overall Pipeline Dimension & Specs Banner on Top
+      drawSpecsBanner(ctx, ML, xCur, pipeY - pipeH / 2 - 24, r, inp);
+
+      // 5. Interactive HUD Inspection on Mouse Hover
+      if (vizMouse.active && vizMouse.x >= ML && vizMouse.x <= xCur && Math.abs(vizMouse.y - pipeY) <= pipeH + 40) {
+        drawInspectionHUD(ctx, vizMouse.x, pipeY, ML, xCur, nodeXs, inp, r, W, H);
+      }
+
+      // Caption update
+      document.getElementById('vizCapt').textContent =
+        `Pipeline: ${r.nb}" NB Schedule 40 · ${inp.L_km_total.toFixed(2)} km Total · P1 = ${inp.p1r} ${inp.punit} ➔ P2 = ${P2_disp.toFixed(1)} ${inp.punit} · Velocity = ${r.V.toFixed(2)} m/s (${isDeliveryOk ? '✓ Acceptable' : '⚠️ Non-optimal'})`;
+      document.getElementById('vizInfo').textContent = `${segments.length} component(s)`;
+    }
+
+    // ======================= GRAPHIC PRIMITIVES =======================
+
+    function drawSteelPipeSection(ctx, x, y, w, h, nb, label, lenKm) {
+      // 3D Brushed Steel Pipe Outer Shell
+      const pipeGrad = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+      pipeGrad.addColorStop(0.00, '#3a4e61');
+      pipeGrad.addColorStop(0.12, '#8eaec9');
+      pipeGrad.addColorStop(0.25, '#c5dcee'); // specular highlight
+      pipeGrad.addColorStop(0.45, '#5c7690');
+      pipeGrad.addColorStop(0.85, '#2c3c4c');
+      pipeGrad.addColorStop(1.00, '#1a2530');
+
+      ctx.fillStyle = pipeGrad;
+      rrect(ctx, x, y - h / 2, w, h, 3);
+      ctx.fill();
+
+      // Dark cutaway / glass inspection chamber showing inside the pipe
+      const insetY = Math.max(3, h * 0.14);
+      const chamberH = h - insetY * 2;
+      ctx.fillStyle = '#05111c';
+      rrect(ctx, x + 2, y - chamberH / 2, w - 4, chamberH, 2);
+      ctx.fill();
+
+      // Subtle glass reflection highlight along top inside edge
+      const glassRef = ctx.createLinearGradient(0, y - chamberH / 2, 0, y);
+      glassRef.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+      glassRef.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+      ctx.fillStyle = glassRef;
+      ctx.fillRect(x + 2, y - chamberH / 2, w - 4, chamberH * 0.4);
+
+      // Outer border
+      ctx.strokeStyle = '#1e2d3c';
+      ctx.lineWidth = 1.5;
+      rrect(ctx, x, y - h / 2, w, h, 3);
+      ctx.stroke();
+
+      // Segment Label underneath
+      ctx.fillStyle = '#8ab4d8';
+      ctx.font = 'bold 10px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText(label || 'Pipe Segment', x + w / 2, y + h / 2 + 16);
+
+      if (lenKm) {
+        ctx.fillStyle = '#65829e';
+        ctx.font = '9px Segoe UI';
+        ctx.fillText(`${lenKm.toFixed(1)} km`, x + w / 2, y + h / 2 + 28);
+      }
+    }
+
+    function drawPipeFlange(ctx, x, y, pipeH) {
+      const flangeW = 8;
+      const flangeH = pipeH + 12;
+      const fg = ctx.createLinearGradient(0, y - flangeH / 2, 0, y + flangeH / 2);
+      fg.addColorStop(0, '#53687c');
+      fg.addColorStop(0.3, '#abc2d6');
+      fg.addColorStop(0.7, '#42576b');
+      fg.addColorStop(1, '#233240');
+
+      ctx.fillStyle = fg;
+      rrect(ctx, x - flangeW / 2, y - flangeH / 2, flangeW, flangeH, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#121e29';
+      ctx.lineWidth = 1;
+      rrect(ctx, x - flangeW / 2, y - flangeH / 2, flangeW, flangeH, 2);
+      ctx.stroke();
+
+      // Hex Bolt Rivets
+      ctx.fillStyle = '#d9e9f7';
+      [-flangeH / 2 + 4, -flangeH / 4, flangeH / 4, flangeH / 2 - 4].forEach(offsetY => {
+        ctx.beginPath();
+        ctx.arc(x, y + offsetY, 1.8, 0, PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#1b2a38';
+        ctx.stroke();
+      });
+    }
+
+    function drawPipeStub(ctx, x, y, w, h) {
+      const pg = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+      pg.addColorStop(0, '#3a4e61');
+      pg.addColorStop(0.25, '#c5dcee');
+      pg.addColorStop(1, '#1a2530');
+      ctx.fillStyle = pg;
+      ctx.fillRect(x, y - h / 2, w, h);
+    }
+
+    function drawGasStream(ctx, x, y, w, h, pStart, pEnd, vel, animT, mode) {
+      const insetY = Math.max(3, h * 0.14);
+      const chamberH = h - insetY * 2;
+      const cy = y;
+
+      if (mode === 'heatmap') {
+        // Continuous Pressure Heatmap
+        const heatG = ctx.createLinearGradient(x, 0, x + w, 0);
+        heatG.addColorStop(0.0, 'rgba(231, 76, 60, 0.7)');   // High pressure Red
+        heatG.addColorStop(0.4, 'rgba(243, 156, 18, 0.6)');  // Medium Orange
+        heatG.addColorStop(0.8, 'rgba(46, 204, 113, 0.55)'); // Lower pressure Green
+        heatG.addColorStop(1.0, 'rgba(39, 174, 96, 0.5)');
+        ctx.fillStyle = heatG;
+        ctx.fillRect(x + 2, cy - chamberH / 2, w - 4, chamberH);
+
+        // Isobar pressure drift lines
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1;
+        for (let lx = x + (animT * 30) % 25; lx < x + w - 4; lx += 25) {
+          ctx.beginPath();
+          ctx.moveTo(lx, cy - chamberH / 2);
+          ctx.lineTo(lx, cy + chamberH / 2);
+          ctx.stroke();
+        }
+        return;
+      }
+
+      if (mode === 'velocity') {
+        // Velocity vectors display
+        ctx.fillStyle = 'rgba(10, 30, 50, 0.6)';
+        ctx.fillRect(x + 2, cy - chamberH / 2, w - 4, chamberH);
+
+        const numArrows = Math.max(3, Math.floor(w / 35));
+        for (let k = 0; k < numArrows; k++) {
+          const ax = x + ((k / numArrows + animT * 0.3) % 1) * (w - 15);
+          const ay = cy;
+          const arrowLen = Math.min(22, 10 + vel * 0.8);
+
+          const vCol = vel > 28 ? '#e74c3c' : vel > 18 ? '#f39c12' : '#2ecc71';
+          ctx.strokeStyle = vCol;
+          ctx.fillStyle = vCol;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(ax + arrowLen, ay);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(ax + arrowLen, ay);
+          ctx.lineTo(ax + arrowLen - 4, ay - 3);
+          ctx.lineTo(ax + arrowLen - 4, ay + 3);
+          ctx.closePath();
+          ctx.fill();
+        }
+        return;
+      }
+
+      // MODE === 'gas': REALISTIC NATURAL GAS VOLUMETRIC STREAM
+      // Layer 1: Background Volumetric Vapor Glow
+      const vaporG = ctx.createLinearGradient(x, 0, x + w, 0);
+      vaporG.addColorStop(0.0, 'rgba(0, 210, 255, 0.42)'); // Dense compressed natural gas blue
+      vaporG.addColorStop(0.6, 'rgba(0, 160, 240, 0.30)');
+      vaporG.addColorStop(1.0, 'rgba(0, 120, 210, 0.18)'); // Expanded gas
+      ctx.fillStyle = vaporG;
+      ctx.fillRect(x + 2, cy - chamberH / 2, w - 4, chamberH);
+
+      // Layer 2: Undulating Natural Gas Vapor Waves (Turbulent flow)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x + 2, cy - chamberH / 2, w - 4, chamberH);
+      ctx.clip();
+
+      for (let wave = 0; wave < 3; wave++) {
+        const waveOffset = wave * 2.1;
+        const waveSpeed = (1.5 + wave * 0.7) * (vel / 10 + 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x, cy);
+        for (let px = x; px <= x + w; px += 8) {
+          const nx = (px - x) / w;
+          const amp = (chamberH * 0.28) * (1 - nx * 0.3); // higher compression amplitude at inlet
+          const py = cy + Math.sin(nx * 8 + animT * waveSpeed + waveOffset) * amp;
+          ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = wave === 0 ? 'rgba(100, 235, 255, 0.45)' : 'rgba(0, 180, 255, 0.25)';
+        ctx.lineWidth = wave === 0 ? 2.5 : 1.5;
+        ctx.stroke();
+      }
+
+      // Layer 3: Moving Methane / Gas Molecules with Particle Streaks
+      gasParticles.forEach((p, idx) => {
+        // Speed increases as pressure drops along length (gas expands, v2 > v1)
+        const localProgress = ((p.progress + animT * 0.22 * p.speedFactor * (1 + vel * 0.08)) % 1);
+        const px = x + localProgress * w;
+        const py = cy + p.lateralOffset * chamberH * 0.85;
+
+        // Density alpha is higher at inlet (dense gas) and lighter at outlet
+        const densityAlpha = (1 - localProgress * 0.45) * p.alpha;
+        const streak = Math.max(4, p.trailLength * (vel / 6 + 1));
+
+        // Tail streak
+        const tailG = ctx.createLinearGradient(px - streak, py, px, py);
+        tailG.addColorStop(0, 'rgba(0, 200, 255, 0.0)');
+        tailG.addColorStop(1, `rgba(130, 235, 255, ${densityAlpha})`);
+        ctx.strokeStyle = tailG;
+        ctx.lineWidth = p.size * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(px - streak, py);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        // Particle luminous head
+        ctx.beginPath();
+        ctx.arc(px, py, p.size * 0.65, 0, PI * 2);
+        ctx.fillStyle = `rgba(220, 250, 255, ${densityAlpha * 0.9})`;
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    function drawDialGauge(ctx, cx, cy, r, label, val, maxVal, unit, threshVal, isOk, jitterAmp) {
+      // Metallic Chrome Bezel Ring
+      const bg = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+      bg.addColorStop(0, '#e8f2fc');
+      bg.addColorStop(0.7, '#7e9cb6');
+      bg.addColorStop(1, '#2f4356');
+
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, PI * 2);
+      ctx.fill();
+
+      // Dial Face
+      const df = ctx.createRadialGradient(cx, cy, 2, cx, cy, r - 3);
+      df.addColorStop(0, '#101d2b');
+      df.addColorStop(0.85, '#09131d');
+      df.addColorStop(1, '#050a10');
+      ctx.fillStyle = df;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 3, 0, PI * 2);
+      ctx.fill();
+
+      // Dial Colored Scale Arc (-135deg to +135deg = 270deg span)
+      const startAng = -PI * 0.75;
+      const endAng = PI * 0.75;
+      const arcSpan = endAng - startAng;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 7, startAng, endAng);
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Safe operating zone arc
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 7, startAng + arcSpan * 0.2, endAng);
+      ctx.strokeStyle = isOk ? 'rgba(39, 174, 96, 0.6)' : 'rgba(231, 76, 60, 0.6)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Tick marks
+      for (let k = 0; k <= 8; k++) {
+        const ang = startAng + (k / 8) * arcSpan;
+        const isMajor = k % 2 === 0;
+        const tLen = isMajor ? 5 : 3;
+        const x1 = cx + Math.cos(ang) * (r - 7);
+        const y1 = cy + Math.sin(ang) * (r - 7);
+        const x2 = cx + Math.cos(ang) * (r - 7 - tLen);
+        const y2 = cy + Math.sin(ang) * (r - 7 - tLen);
+        ctx.strokeStyle = isMajor ? '#c5d8eb' : '#617d98';
+        ctx.lineWidth = isMajor ? 1.5 : 1;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+
+      // Threshold Marker (if specified)
+      if (threshVal !== null && threshVal !== undefined) {
+        const thrRatio = Math.max(0, Math.min(1, threshVal / maxVal));
+        const thrAng = startAng + thrRatio * arcSpan;
+        const tx = cx + Math.cos(thrAng) * (r - 8);
+        const ty = cy + Math.sin(thrAng) * (r - 8);
+        ctx.fillStyle = '#f39c12';
+        ctx.beginPath();
+        ctx.arc(tx, ty, 2.5, 0, PI * 2);
+        ctx.fill();
+      }
+
+      // Needle Pointer with vibration jitter
+      const displayVal = (typeof val === 'number' && !isNaN(val)) ? val : 0;
+      const safeMax = Math.max(displayVal * 1.25, (typeof maxVal === 'number' && !isNaN(maxVal) && maxVal > 0) ? maxVal : 100);
+      const ratio = Math.max(0, Math.min(1, displayVal / safeMax));
+      const needleJitter = Math.sin(animT * 26 + cx) * (jitterAmp || 0.3) * 0.02;
+      const needleAng = startAng + ratio * arcSpan + needleJitter;
+      const needleLen = r - 9;
+
+      ctx.strokeStyle = '#e74c3c';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - Math.cos(needleAng) * 4, cy - Math.sin(needleAng) * 4);
+      ctx.lineTo(cx + Math.cos(needleAng) * needleLen, cy + Math.sin(needleAng) * needleLen);
+      ctx.stroke();
+
+      // Center Hub Brass Nut
+      ctx.fillStyle = '#d5dbdb';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3, 0, PI * 2);
+      ctx.fill();
+
+      // Digital readout plate below
+      const boxW = Math.max(50, r * 2.2);
+      const boxH = Math.max(14, r * 0.58);
+      ctx.fillStyle = '#06101a';
+      rrect(ctx, cx - boxW / 2, cy + r - 2, boxW, boxH, 3);
+      ctx.fill();
+      ctx.strokeStyle = isOk ? '#27ae60' : '#e74c3c';
+      ctx.lineWidth = 1;
+      rrect(ctx, cx - boxW / 2, cy + r - 2, boxW, boxH, 3);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 8.5px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${displayVal.toFixed(1)} ${unit}`, cx, cy + r + boxH - 3.5);
+
+      // Label tag above
+      ctx.fillStyle = '#8ab4d8';
+      ctx.font = 'bold 7.5px Segoe UI';
+      ctx.fillText(label, cx, cy - r - 4);
+    }
+
+    function drawBurnerStackAndFlame(ctx, x, yTopBox, isRoaring, animT, vel) {
+      // Industrial Stainless Steel Burner Flare Stack rising above delivery station
+      const stackH = 18;
+      const nozzleY = yTopBox - stackH;
+
+      // Chimney flare riser pipe
+      const cg = ctx.createLinearGradient(x - 4, 0, x + 4, 0);
+      cg.addColorStop(0, '#53687c');
+      cg.addColorStop(0.35, '#c5dcee');
+      cg.addColorStop(1, '#2c3c4c');
+      ctx.fillStyle = cg;
+      ctx.fillRect(x - 3.5, nozzleY + 5, 7, stackH - 5);
+
+      // Burner flare nozzle head
+      ctx.fillStyle = '#2d3e50';
+      rrect(ctx, x - 8, nozzleY, 16, 6, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#607d8b';
+      ctx.lineWidth = 1;
+      rrect(ctx, x - 8, nozzleY, 16, 6, 2);
+      ctx.stroke();
+
+      // Nozzle outlet grid
+      ctx.fillStyle = '#f39c12';
+      for (let k = -5; k <= 5; k += 3) {
+        ctx.fillRect(x + k - 1, nozzleY + 1.5, 2, 2);
+      }
+
+      // Animated Natural Gas Flame parameters
+      const flameH = isRoaring ? 24 + Math.sin(animT * 18) * 3.5 : 10 + Math.sin(animT * 12) * 2;
+      const flameW = isRoaring ? 9 : 5;
+      const tipX = x + Math.sin(animT * 22) * (isRoaring ? 2 : 3);
+      const flameBaseY = nozzleY - 1;
+
+      if (isRoaring) {
+        // 1. Radiant luminous glow halo
+        const haloG = ctx.createRadialGradient(x, flameBaseY - flameH * 0.4, 2, x, flameBaseY - flameH * 0.4, flameH * 1.3);
+        haloG.addColorStop(0, 'rgba(0, 210, 255, 0.45)');
+        haloG.addColorStop(0.5, 'rgba(0, 140, 255, 0.15)');
+        haloG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = haloG;
+        ctx.beginPath();
+        ctx.arc(x, flameBaseY - flameH * 0.4, flameH * 1.3, 0, PI * 2);
+        ctx.fill();
+
+        // 2. Outer luminous blue flame mantle
+        ctx.beginPath();
+        ctx.moveTo(x - flameW, flameBaseY);
+        ctx.quadraticCurveTo(x - flameW * 1.2, flameBaseY - flameH * 0.55, tipX, flameBaseY - flameH);
+        ctx.quadraticCurveTo(x + flameW * 1.2, flameBaseY - flameH * 0.55, x + flameW, flameBaseY);
+        ctx.closePath();
+        const fg = ctx.createLinearGradient(x, flameBaseY, x, flameBaseY - flameH);
+        fg.addColorStop(0.0, 'rgba(0, 190, 255, 0.95)');
+        fg.addColorStop(0.7, 'rgba(0, 120, 255, 0.75)');
+        fg.addColorStop(1.0, 'rgba(255, 200, 50, 0.85)'); // Golden flicker tip
+        ctx.fillStyle = fg;
+        ctx.fill();
+
+        // 3. Inner high-intensity cyan combustion core
+        ctx.beginPath();
+        ctx.moveTo(x - flameW * 0.5, flameBaseY);
+        ctx.quadraticCurveTo(x - flameW * 0.6, flameBaseY - flameH * 0.35, tipX, flameBaseY - flameH * 0.65);
+        ctx.quadraticCurveTo(x + flameW * 0.6, flameBaseY - flameH * 0.35, x + flameW * 0.5, flameBaseY);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(230, 255, 255, 0.95)';
+        ctx.fill();
+
+        // Burner status label
+        ctx.fillStyle = '#2ecc71';
+        ctx.font = 'bold 7.5px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText('✓ CLEAN FLAME', x, flameBaseY - flameH - 5);
+
+      } else {
+        // Sputtering weak orange low-pressure flame
+        ctx.beginPath();
+        ctx.moveTo(x - flameW, flameBaseY);
+        ctx.quadraticCurveTo(x - flameW, flameBaseY - flameH * 0.5, tipX, flameBaseY - flameH);
+        ctx.quadraticCurveTo(x + flameW, flameBaseY - flameH * 0.5, x + flameW, flameBaseY);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(230, 126, 34, 0.85)';
+        ctx.fill();
+
+        ctx.fillStyle = '#e74c3c';
+        ctx.font = 'bold 7.5px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚠️ LOW FLAME', x, flameBaseY - flameH - 5);
+      }
+    }
+
+    function drawStationBox(ctx, x, y, w, h, title, colPrimary, colBorder) {
+      const sg = ctx.createLinearGradient(x, y, x + w, y + h);
+      sg.addColorStop(0, '#102235');
+      sg.addColorStop(1, '#081320');
+      ctx.fillStyle = sg;
+      rrect(ctx, x, y, w, h, 6);
+      ctx.fill();
+
+      ctx.strokeStyle = colPrimary;
+      ctx.lineWidth = 1.8;
+      rrect(ctx, x, y, w, h, 6);
+      ctx.stroke();
+
+      // Title header bar
+      ctx.fillStyle = colPrimary;
+      ctx.fillRect(x + 2, y + 2, w - 4, 15);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 7.5px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, x + w / 2, y + 12);
+    }
+
+    function drawCompressorStation(ctx, x, y, w, h, ratio, animT) {
+      const compW = Math.max(55, w);
+      const compH = h + 16;
+      const bx = x, by = y - compH / 2;
+
+      // Compressor Heavy Steel Housing
+      const cg = ctx.createLinearGradient(bx, by, bx, by + compH);
+      cg.addColorStop(0, '#3f4f60');
+      cg.addColorStop(0.3, '#7d9cb8');
+      cg.addColorStop(0.8, '#2d3d4d');
+      cg.addColorStop(1, '#1b2530');
+      ctx.fillStyle = cg;
+      rrect(ctx, bx, by, compW, compH, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#e67e22';
+      ctx.lineWidth = 2;
+      rrect(ctx, bx, by, compW, compH, 5);
+      ctx.stroke();
+
+      // Spinning Multi-blade Impeller Turbine
+      const cx = bx + compW / 2;
+      const cy = y;
+      const r = compH * 0.32;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(animT * 6);
+      for (let k = 0; k < 6; k++) {
+        ctx.save();
+        ctx.rotate(k * PI / 3);
+        ctx.fillStyle = '#f39c12';
+        ctx.fillRect(-2, -r, 4, r);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Turbine center cap
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.5, 0, PI * 2);
+      ctx.fill();
+
+      // Label
+      ctx.fillStyle = '#f39c12';
+      ctx.font = 'bold 9px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ BOOST', cx, by - 6);
+      ctx.fillText(`×${ratio.toFixed(2)}`, cx, by + compH + 13);
+    }
+
+    function drawControlValve(ctx, x, y, w, h, dp, animT) {
+      const vW = Math.max(40, w);
+      const vH = h + 12;
+      const bx = x, by = y - vH / 2;
+
+      // Valve body
+      ctx.fillStyle = '#4a235a';
+      rrect(ctx, bx, by, vW, vH, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#9b59b6';
+      ctx.lineWidth = 1.5;
+      rrect(ctx, bx, by, vW, vH, 4);
+      ctx.stroke();
+
+      // Valve Handwheel on top
+      const cx = bx + vW / 2;
+      ctx.fillStyle = '#8e44ad';
+      ctx.fillRect(cx - 1.5, by - 12, 3, 12);
+      ctx.fillStyle = '#d7bde2';
+      ctx.fillRect(cx - 10, by - 16, 20, 4);
+
+      // Label
+      ctx.fillStyle = '#bb8fce';
+      ctx.font = 'bold 9px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText('VALVE', cx, by - 20);
+      ctx.fillText(`ΔP ${dp.toFixed(1)} psi`, cx, by + vH + 13);
+    }
+
+    function drawSpecsBanner(ctx, x1, x2, y, r, inp) {
+      if (!r) return;
+      const bannerW = x2 - x1;
+      const midX = (x1 + x2) / 2;
+
+      // Arrow line across top
+      ctx.strokeStyle = 'rgba(100, 210, 255, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Arrowhead
+      ctx.fillStyle = 'rgba(100, 210, 255, 0.7)';
+      ctx.beginPath();
+      ctx.moveTo(x2, y);
+      ctx.lineTo(x2 - 8, y - 4);
+      ctx.lineTo(x2 - 8, y + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Specs pill badge
+      const qVal = (typeof r.Qmax === 'number' && !isNaN(r.Qmax)) ? r.Qmax.toFixed(3) : '—';
+      const vVal = (typeof r.V === 'number' && !isNaN(r.V)) ? r.V.toFixed(2) : '—';
+      const nbVal = r.nb || '—';
+      const dVal = (typeof r.D === 'number' && !isNaN(r.D)) ? r.D.toFixed(3) : '—';
+      const txt = `Q = ${qVal} MMSCFD  |  Gas Velocity V = ${vVal} m/s  |  Diameter = ${nbVal}" NB (ID ${dVal}")`;
+      ctx.font = 'bold 11px Segoe UI';
+      const tw = ctx.measureText(txt).width + 24;
+
+      ctx.fillStyle = 'rgba(7, 25, 45, 0.85)';
+      rrect(ctx, midX - tw / 2, y - 10, tw, 20, 5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(100, 210, 255, 0.5)';
+      ctx.lineWidth = 1;
+      rrect(ctx, midX - tw / 2, y - 10, tw, 20, 5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#d4edff';
+      ctx.textAlign = 'center';
+      ctx.fillText(txt, midX, y + 4);
+    }
+
+    function drawInspectionHUD(ctx, mx, my, ML, MR_end, nodeXs, inp, r, W, H) {
+      // Laser probe scanline
+      ctx.strokeStyle = 'rgba(0, 230, 255, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 2]);
+      ctx.beginPath();
+      ctx.moveTo(mx, my - 40);
+      ctx.lineTo(mx, my + 40);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Probe dot on centerline
+      ctx.fillStyle = '#00f0ff';
+      ctx.beginPath();
+      ctx.arc(mx, my, 4, 0, PI * 2);
+      ctx.fill();
+
+      // Calculate local coordinates
+      const frac = Math.max(0, Math.min(1, (mx - ML) / (MR_end - ML)));
+      const localKm = frac * inp.L_km_total;
+
+      // Pressure gradient: P(x)^2 = P1^2 - frac * (P1^2 - P2^2)
+      const P1_psia = inp.P1;
+      const P2_psia = r.P2p || (inp.P2);
+      const localP_psia = Math.sqrt(Math.max(0, P1_psia * P1_psia - frac * (P1_psia * P1_psia - P2_psia * P2_psia)));
+      const localP_disp = inp.punit === 'psig' ? localP_psia - 14.73 : localP_psia / 14.504;
+      const localVel = (r.V * (P1_psia / Math.max(localP_psia, 1))).toFixed(2);
+
+      // HUD Tooltip Box
+      const hudW = 175;
+      const hudH = 78;
+      let hudX = mx + 15;
+      if (hudX + hudW > W - 10) hudX = mx - hudW - 15;
+      const hudY = my - hudH / 2;
+
+      ctx.fillStyle = 'rgba(6, 18, 30, 0.92)';
+      rrect(ctx, hudX, hudY, hudW, hudH, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#00d2ff';
+      ctx.lineWidth = 1.5;
+      rrect(ctx, hudX, hudY, hudW, hudH, 6);
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#8ec5fc';
+      ctx.font = 'bold 9px Segoe UI';
+      ctx.fillText('🔬 PIPELINE PROBE HUD', hudX + 8, hudY + 14);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '8.5px Segoe UI';
+      ctx.fillText(`Distance: ${localKm.toFixed(2)} km (${(localKm * 0.621371).toFixed(2)} mi)`, hudX + 8, hudY + 29);
+      ctx.fillText(`Pressure: ${localP_disp.toFixed(2)} ${inp.punit}`, hudX + 8, hudY + 44);
+      ctx.fillText(`Velocity: ${localVel} m/s`, hudX + 8, hudY + 59);
+
+      const densityPercent = Math.round((localP_psia / P1_psia) * 100);
+      ctx.fillText(`Compression: ${densityPercent}% of Inlet`, hudX + 8, hudY + 72);
+    }
+
+
+    function rrect(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    // ======================= CHARTS =======================
+    function drawEmpty(id) {
+      const cv = document.getElementById(id); if (!cv) return;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#bbb'; ctx.font = '13px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText('Run simulation to see chart', cv.width / 2, cv.height / 2);
+    }
+    function drawEmptyViz() {
+      const cv = document.getElementById('vizCanvas'); if (!cv) return;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#1a2a3a'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#555'; ctx.font = '13px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText('▶ Configure parameters and click Run Simulation', cv.width / 2, cv.height / 2);
+    }
+
+    function renderPressureChart() {
+      if (!lastRes || !lastInp) return;
+      const cv = document.getElementById('pChart'); if (!cv) return;
+      const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
+      const inp = lastInp, res = lastRes;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      const pad = { l: 65, r: 30, t: 40, b: 60 };
+      const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
+      const maxP = inp.p1r * 1.1, pR = maxP;
+      // Grid
+      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = pad.t + cH - (i / 5) * cH;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cW, y); ctx.stroke();
+        ctx.fillStyle = '#888'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'right';
+        ctx.fillText((i / 5 * maxP).toFixed(0), pad.l - 6, y + 4);
+      }
+      // Threshold
+      const thY = pad.t + cH - (inp.thrr / maxP) * cH;
+      ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, thY); ctx.lineTo(pad.l + cW, thY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#e74c3c'; ctx.font = '10px Segoe UI'; ctx.textAlign = 'left';
+      ctx.fillText(`Min: ${inp.thrr} ${inp.punit}`, pad.l + 4, thY - 4);
+      // Lines
+      res.forEach((r, i) => {
+        const col = COLORS[i % COLORS.length];
+        const p2 = r.P2psig || 0;
+        const y0 = pad.t + cH - (inp.p1r / maxP) * cH;
+        const y1 = pad.t + cH - (p2 / maxP) * cH;
+        ctx.strokeStyle = col; ctx.lineWidth = r.isOpt ? 3 : 1.5;
+        ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + cW, y1); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pad.l + cW, y1, r.isOpt ? 6 : 4, 0, PI * 2); ctx.fill();
+        ctx.font = `${r.isOpt ? 'bold ' : ' '}10px Segoe UI`; ctx.textAlign = 'left';
+        ctx.fillText(`${r.nb}"`, pad.l + cW + 4, y1 + 4);
+      });
+      // Axes
+      ctx.fillStyle = '#555'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText(`Start (${inp.p1r} ${inp.punit})`, pad.l, pad.t + cH + 22);
+      ctx.fillText(`End (${inp.L_km_total.toFixed(1)} km)`, pad.l + cW, pad.t + cH + 22);
+      ctx.save(); ctx.translate(16, pad.t + cH / 2); ctx.rotate(-PI / 2);
+      ctx.fillText(`Pressure (${inp.punit})`, 0, 0); ctx.restore();
+      ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b2545'; ctx.textAlign = 'center';
+      ctx.fillText('Pressure Drop Profile by Pipe Diameter', pad.l + cW / 2, 22);
+    }
+
+    function renderFlowChart() {
+      if (!lastRes || !lastInp) return;
+      const cv = document.getElementById('fChart'); if (!cv) return;
+      const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
+      const inp = lastInp, res = lastRes;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      const pad = { l: 65, r: 30, t: 40, b: 60 };
+      const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
+      const maxQ = Math.max(...res.map(r => r.Qmax)) * 1.15 || 1;
+      const n = res.length, bW = Math.min(55, cW / n * .6);
+      // Grid
+      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = pad.t + cH - (i / 5) * cH;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cW, y); ctx.stroke();
+        ctx.fillStyle = '#888'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'right';
+        ctx.fillText((i / 5 * maxQ).toFixed(2), pad.l - 6, y + 4);
+      }
+      // Required line
+      const reqY = pad.t + cH - (inp.qReq / maxQ) * cH;
+      ctx.strokeStyle = '#27ae60'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(pad.l, reqY); ctx.lineTo(pad.l + cW, reqY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#27ae60'; ctx.font = 'bold 10px Segoe UI'; ctx.textAlign = 'left';
+      ctx.fillText(`Required: ${inp.qReq} MMSCFD`, pad.l + 4, reqY - 4);
+      // Bars
+      res.forEach((r, i) => {
+        const x = pad.l + (i + .5) * (cW / n) - bW / 2;
+        const bH = (r.Qmax / maxQ) * cH;
+        const y = pad.t + cH - bH;
+        const col = r.isOpt ? '#27ae60' : COLORS[i % COLORS.length];
+        const bg = ctx.createLinearGradient(x, y, x, y + bH);
+        bg.addColorStop(0, col); bg.addColorStop(1, col + '88');
+        ctx.fillStyle = bg; rrect(ctx, x, y, bW, bH, 4); ctx.fill();
+        if (r.isOpt) { ctx.strokeStyle = '#1e8449'; ctx.lineWidth = 2; rrect(ctx, x, y, bW, bH, 4); ctx.stroke(); }
+        ctx.fillStyle = '#333'; ctx.font = 'bold 9px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(r.Qmax.toFixed(2), x + bW / 2, y - 4);
+        ctx.fillStyle = r.isOpt ? '#1e8449' : '#555'; ctx.font = `${r.isOpt ? 'bold ' : ' '}10px Segoe UI`;
+        ctx.fillText(`${r.nb}"`, x + bW / 2, pad.t + cH + 16);
+        if (r.isOpt) { ctx.fillStyle = '#27ae60'; ctx.font = 'bold 9px Segoe UI'; ctx.fillText('OPT', x + bW / 2, pad.t + cH + 28); }
+      });
+      ctx.fillStyle = '#555'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText('Pipe Size (NB inches)', pad.l + cW / 2, pad.t + cH + 42);
+      ctx.save(); ctx.translate(16, pad.t + cH / 2); ctx.rotate(-PI / 2); ctx.fillText('Flow Rate (MMSCFD)', 0, 0); ctx.restore();
+      ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b2545'; ctx.textAlign = 'center';
+      ctx.fillText('Achievable Flow Rate vs Pipe Diameter', pad.l + cW / 2, 22);
+    }
+
+    function renderSegmentChart() {
+      if (!lastRes || !lastInp) return;
+      const cv = document.getElementById('sChart'); if (!cv) return;
+      const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
+      const inp = lastInp, res = lastRes;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      const opt = res.find(r => r.isOpt) || res.reduce((a, b) => a.Qmax > b.Qmax ? a : b);
+      const nodes = opt.nodes || [];
+      if (nodes.length < 2) { ctx.fillStyle = '#aaa'; ctx.font = '13px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText('Add segments and run simulation', W / 2, H / 2); return; }
+      const pad = { l: 65, r: 30, t: 40, b: 70 };
+      const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
+      const pressures = nodes.map(n => n.P_psig || 0);
+      const maxP = Math.max(inp.p1r * 1.1, 1);
+      // Build x points (proportional to pipe length)
+      const xPoints = []; let cumX = 0;
+      const totalKm = nodes.filter(n => n.type === 'pipe').reduce((s, n) => s + (n.L_km || 0), 0) || 1;
+      nodes.forEach((n, i) => {
+        const frac = n.type === 'pipe' ? (n.L_km || 0) / totalKm * .9 : .05;
+        xPoints.push({ x: pad.l + cumX * cW, node: n, p: n.P_psig || 0 });
+        cumX += frac;
+      });
+      // Grid
+      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = pad.t + cH - (i / 5) * cH;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cW, y); ctx.stroke();
+        ctx.fillStyle = '#888'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'right';
+        ctx.fillText((i / 5 * maxP).toFixed(0), pad.l - 6, y + 4);
+      }
+      // Threshold
+      const thY = pad.t + cH - (inp.thrr / maxP) * cH;
+      ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, thY); ctx.lineTo(pad.l + cW, thY); ctx.stroke();
+      ctx.setLineDash([]);
+      // Pressure profile line
+      ctx.beginPath();
+      xPoints.forEach((pt, i) => {
+        const y = pad.t + cH - (pt.p / maxP) * cH;
+        if (i === 0) ctx.moveTo(pt.x, y); else ctx.lineTo(pt.x, y);
+      });
+      ctx.strokeStyle = '#2471a3'; ctx.lineWidth = 2.5; ctx.stroke();
+      // Fill area
+      ctx.beginPath();
+      xPoints.forEach((pt, i) => { const y = pad.t + cH - (pt.p / maxP) * cH; if (i === 0) ctx.moveTo(pt.x, y); else ctx.lineTo(pt.x, y); });
+      ctx.lineTo(xPoints[xPoints.length - 1].x, pad.t + cH); ctx.lineTo(xPoints[0].x, pad.t + cH); ctx.closePath();
+      const ag = ctx.createLinearGradient(0, pad.t, 0, pad.t + cH);
+      ag.addColorStop(0, 'rgba(36,113,163,.25)'); ag.addColorStop(1, 'rgba(36,113,163,.03)');
+      ctx.fillStyle = ag; ctx.fill();
+      // Node dots and labels
+      xPoints.forEach((pt, i) => {
+        const y = pad.t + cH - (pt.p / maxP) * cH;
+        const col = pt.node.type === 'compressor' ? '#f39c12' : pt.node.type === 'valve' ? '#9b59b6' : pt.node.type === 'source' ? '#e74c3c' : '#2471a3';
+        ctx.beginPath(); ctx.arc(pt.x, y, 6, 0, PI * 2); ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#444'; ctx.font = '9px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(pt.node.label, pt.x, pad.t + cH + 16 + ((i % 2) * 12));
+        ctx.fillStyle = '#2471a3'; ctx.font = 'bold 9px Segoe UI';
+        ctx.fillText(`${pt.p.toFixed(1)}`, pt.x, y - 10);
+      });
+      ctx.fillStyle = '#555'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText('Pipeline Nodes →', pad.l + cW / 2, pad.t + cH + 55);
+      ctx.save(); ctx.translate(16, pad.t + cH / 2); ctx.rotate(-PI / 2); ctx.fillText(`Pressure (${inp.punit})`, 0, 0); ctx.restore();
+      ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b2545'; ctx.textAlign = 'center';
+      ctx.fillText(`Pressure Profile Along Pipeline — ${opt.nb}" NB Pipe`, pad.l + cW / 2, 22);
+    }
+
+    // ======================= DETAIL =======================
+    function renderDetail(inp, res) {
+      const opt = res.find(r => r.isOpt);
+      const best = opt || res.reduce((a, b) => a.Qmax > b.Qmax ? a : b);
+      let html = '';
+      if (opt) {
+        html += `<div class="rec ok">
+      <h3>✅ Recommended: ${opt.nb}" NB Pipe (Schedule 40 / Standard)</h3>
+      <ul>
+        <li>Internal Diameter: <strong>${opt.D.toFixed(3)}"</strong> · OD: ${opt.pipe.od.toFixed(3)}" · Wall: ${opt.pipe.w.toFixed(3)}"</li>
+        <li>Max Achievable Flow: <strong>${opt.Qmax.toFixed(4)} MMSCFD</strong> = ${(opt.Qmax * SCFD_TO_SCMH).toFixed(0)} scm/hr</li>
+        <li>Gas Velocity: <strong>${opt.V.toFixed(2)} m/s</strong> (Limit: ${inp.Vlim} m/s)</li>
+        <li>Outlet Pressure: <strong>${opt.P2psig !== null ? opt.P2psig.toFixed(2) : '—'} ${inp.punit}</strong> (Threshold: ${inp.thrr} ${inp.punit})</li>
+        <li>Total Pressure Drop: <strong>${opt.dP.toFixed(2)} psi</strong> over ${inp.L_km_total.toFixed(2)} km</li>
+      </ul>
+    </div>`;
+      } else {
+        html += `<div class="rec warn">
+      <h3>⚠️ No single pipe meets all criteria simultaneously</h3>
+      <ul>
+        <li>Best available: ${best.nb}" with max flow ${best.Qmax.toFixed(3)} MMSCFD</li>
+        <li>Try: (1) Increase source pressure P1 · (2) Add a compressor station · (3) Run parallel pipe · (4) Use larger diameter</li>
+      </ul>
+    </div>`;
+      }
+      html += `<div class="d-grid">
+    <div class="d-box"><h4>📥 Input Summary</h4>
+      ${dr('Equation', eqMode === 'a' ? 'Panhandle A' : eqMode === 'b' ? 'Panhandle B' : 'General')}
+      ${dr('P1 (Source)', `${inp.p1r} ${inp.punit} = ${inp.P1.toFixed(2)} psia`)}
+      ${dr('P2 Threshold', `${inp.thrr} ${inp.punit} = ${inp.Pthr.toFixed(2)} psia`)}
+      ${dr('Required Flow', `${inp.qReq} MMSCFD = ${(inp.qReq * SCFD_TO_SCMH).toFixed(0)} scm/hr`)}
+      ${dr('Total Length', `${inp.L_km_total.toFixed(2)} km = ${inp.L_mi_total.toFixed(3)} miles`)}
+      ${dr('Segments', segments.length + ' segments (pipe/compressor/valve)')}
+    </div>
+    <div class="d-box"><h4>🧪 Gas Properties</h4>
+      ${dr('Specific Gravity G', parseFloat(document.getElementById('sr_g').value))}
+      ${dr('Efficiency E', parseFloat(document.getElementById('sr_e').value))}
+      ${dr('Compressibility Z', parseFloat(document.getElementById('sr_z').value))}
+      ${dr('Temperature', `${inp.Tc}°C = ${inp.TR.toFixed(1)} °R`)}
+      ${dr('Friction Factor f', parseFloat(document.getElementById('sr_f').value).toFixed(4))}
+      ${dr('Velocity Limit', `${inp.Vlim} m/s`)}
+    </div>
+  </div>`;
+      if (opt) {
+        const nodes = opt.nodes || [];
+        if (nodes.length > 2) {
+          html += `<div class="d-box" style="margin-top:12px;"><h4>🗺️ Segment Pressure Profile</h4>
+        <table class="rt"><thead><tr><th>Node</th><th>Type</th><th>Pressure (${inp.punit})</th><th>Detail</th></tr></thead><tbody>`;
+          nodes.forEach(n => {
+            const col = n.type === 'compressor' ? 'color:#a04000' : n.type === 'delivery' && n.P < inp.Pthr ? 'color:#c0392b' : '';
+            html += `<tr><td>${n.label}</td><td>${n.type}</td>
+          <td style="font-weight:700;${col}">${n.P_psig.toFixed(2)}</td>
+          <td>${n.type === 'pipe' ? `L=${n.L_km?.toFixed(1)} km, ΔP=${n.dP?.toFixed(2) || '?'} psi`
+                : n.type === 'compressor' ? `Ratio ×${n.ratio?.toFixed(2)}`
+                  : n.type === 'valve' ? `ΔP ${n.dp?.toFixed(1) || '?'} psi` : '—'}</td>
+        </tr>`;
+          });
+          html += '</tbody></table></div>';
+        }
+      }
+      document.getElementById('detailDiv').innerHTML = html;
+    }
+    function dr(k, v) { return `<div class="d-row"><span class="dk">${k}</span><span class="dv">${v}</span></div>`; }
+
+    // ======================= TABS =======================
+    function showT(id, btn) {
+      document.querySelectorAll('.tpane').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      resizeAllCanvases();
+      if (id === 't1') renderP2SweepTable();
+      if (id === 't3') renderPressureChart();
+      if (id === 't4') renderFlowChart();
+      if (id === 't5') renderSegmentChart();
+    }
+
+    // ======================= PRESET CASE STUDIES (FROM EXCEL) =======================
+    // ======================= PROJECT SAVE/LOAD =======================
+    function getProjectData() {
+      return {
+        version: 2,
+        equation: eqMode,
+        inputs: {
+          p1: document.getElementById('ip1').value,
+          p2: document.getElementById('ip2').value,
+          thr: document.getElementById('ithr').value,
+          punit: document.getElementById('punit').value,
+          qReq: document.getElementById('iqr').value,
+          defL: document.getElementById('idefL').value,
+          defLu: document.getElementById('ilenU').value,
+          vlim: document.getElementById('ivlim').value,
+          G: document.getElementById('sr_g').value,
+          E: document.getElementById('sr_e').value,
+          Z: document.getElementById('sr_z').value,
+          T: document.getElementById('sr_t').value,
+          f: document.getElementById('sr_f').value,
+          leqf: document.getElementById('ileqf').value,
+          gate: document.getElementById('in_gate').value,
+          elb: document.getElementById('in_elb').value,
+          tee: document.getElementById('in_tee').value,
+        },
+        selNbs, segments
+      };
+    }
+
+    function saveProject() {
+      const data = JSON.stringify(getProjectData(), null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'pipeline_project.json';
+      a.click();
+      notify('Project saved!', 'ok');
+    }
+
+    function loadProject() {
+      document.getElementById('modalTitle').textContent = 'Load Project (Paste JSON)';
+      document.getElementById('modalTA').value = '';
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function doLoadProject() {
+      try {
+        const data = JSON.parse(document.getElementById('modalTA').value);
+        applyProject(data);
+        closeModal();
+        notify('Project loaded!', 'ok');
+      } catch (e) { notify('Invalid JSON: ' + e.message, 'err'); }
+    }
+
+    function applyProject(d) {
+      if (!d || d.version < 1) throw new Error('Invalid project file');
+      setEq(d.equation || 'a', document.querySelectorAll('.eq-t')[{ a: 0, b: 1, g: 2 }[d.equation || 'a']]);
+      const inp = d.inputs || {};
+      const setV = (id, v) => { if (v !== undefined) { const el = document.getElementById(id); if (el) el.value = v; } };
+      setV('ip1', inp.p1); setV('ip2', inp.p2); setV('ithr', inp.thr); setV('punit', inp.punit);
+      setV('iqr', inp.qReq); setV('idefL', inp.defL); setV('ilenU', inp.defLu); setV('ivlim', inp.vlim);
+      setV('sr_g', inp.G); setV('sr_e', inp.E); setV('sr_z', inp.Z); setV('sr_t', inp.T); setV('sr_f', inp.f);
+      setV('ileqf', inp.leqf); setV('in_gate', inp.gate); setV('in_elb', inp.elb); setV('in_tee', inp.tee);
+      ['g', 'e', 'z', 'f'].forEach(k => { const el = document.getElementById('sr_' + k); if (el) sv(k, el.value); });
+      sv('t', document.getElementById('sr_t').value + '°C');
+      if (d.selNbs) { selNbs = d.selNbs; document.querySelectorAll('.pscb').forEach(cb => { cb.checked = selNbs.includes(parseFloat(cb.value)); }); }
+      if (d.segments) { segments = d.segments; segIdCnt = Math.max(...segments.map(s => s.id || 0)) + 1; renderSegments(); }
+      syncUnits();
+    }
+
+    function newProject() {
+      if (!confirm('Start a new project? Unsaved changes will be lost.')) return;
+      segments = []; segIdCnt = 1; addPipeSegment('Segment A', 5); addPipeSegment('Segment B', 5);
+      ['ip1', 'ip2', 'ithr', 'iqr', 'idefL', 'ivlim'].forEach((id, i) => {
+        document.getElementById(id).value = [150, 50, 30, 5, 10, 30][i];
+      });
+      notify('New project created', 'info');
+    }
+
+    function closeModal(e) {
+      if (e && e.target !== document.getElementById('modal') && !e.target.closest('.modal') === false) return;
+      document.getElementById('modal').classList.remove('show');
+    }
+
+    // ======================= EXPORT PDF =======================
+    function exportPDF() {
+      if (!lastRes || !lastInp) { notify('Run simulation first!', 'err'); return; }
+      const inp = lastInp;
+      const opt = lastRes.find(r => r.isOpt) || lastRes.reduce((a, b) => a.Qmax > b.Qmax ? a : b);
+      let rows = '';
+      lastRes.forEach(r => {
+        rows += `<tr style="background:${r.isOpt ? '#eafaf1' : 'white'}">
+      <td>${r.nb}"</td><td>${r.D.toFixed(3)}</td><td>${r.Qmax.toFixed(4)}</td>
+      <td>${(r.Qmax * SCFD_TO_SCMH).toFixed(0)}</td><td>${r.V.toFixed(2)}</td>
+      <td>${r.P2psig !== null ? r.P2psig.toFixed(2) : '—'}</td>
+      <td>${r.dP.toFixed(2)}</td>
+      <td>${r.isOpt ? '✅ OPTIMAL' : r.meetsFlow ? 'P-Drop High' : 'Flow Low'}</td>
+    </tr>`;
+      });
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>Pipeline Simulation Report</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:30px;color:#1c2833;font-size:12px;}
+    h1{color:#0b2545;border-bottom:3px solid #2471a3;padding-bottom:8px;}
+    h2{color:#2471a3;margin:18px 0 8px;}
+    table{width:100%;border-collapse:collapse;margin:10px 0;}
+    th{background:#0b2545;color:#fff;padding:7px;text-align:center;}
+    td{padding:6px;text-align:center;border-bottom:1px solid #eee;}
+    .info{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+    .box{background:#f0f6ff;border-radius:6px;padding:10px 14px;}
+    .box h3{font-size:11px;color:#2471a3;text-transform:uppercase;margin-bottom:6px;}
+    .row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #ddd;font-size:11px;}
+    .rec{background:#eafaf1;border:2px solid #27ae60;border-radius:8px;padding:12px;margin:10px 0;}
+
+    /* ===== SECTION A & B WORKFLOW STYLES ===== */
+    .sec-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 13px;
+      font-size: 0.8em;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      border-radius: 7px;
+      margin: 8px 10px 10px 10px;
+    }
+    .sec-a-hdr {
+      background: #f0f4fa;
+      color: #1a4a73;
+      border-left: 4px solid #2471a3;
+    }
+    .sec-b-hdr {
+      background: linear-gradient(135deg, #e8f8f5, #d1f2eb);
+      color: #117864;
+      border-left: 4px solid #1abc9c;
+    }
+    .lock-btn {
+      padding: 3px 8px;
+      font-size: 0.8em;
+      font-weight: 700;
+      border-radius: 5px;
+      border: 1px solid #cad8ea;
+      background: #fff;
+      cursor: pointer;
+      color: #2c3e50;
+      transition: all 0.2s;
+    }
+    .lock-btn.locked {
+      background: #fdedec;
+      border-color: #e74c3c;
+      color: #c0392b;
+    }
+    .live-tag-pill {
+      background: #27ae60;
+      color: #fff;
+      font-size: 0.72em;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 6px rgba(39, 174, 96, 0.4);
+    }
+    .badge-sub {
+      font-size: 0.76em;
+      color: #2471a3;
+      background: #ebf5fb;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      display: inline-block;
+      margin-left: 4px;
+    }
+    .flow-sync-pill {
+      display: flex;
+      gap: 8px;
+      font-size: 0.75em;
+      color: #555;
+      padding: 4px 8px;
+      background: #f8fafc;
+      border-radius: 5px;
+      margin: -4px 0 8px 0;
+      border: 1px dashed #cbd5e1;
+    }
+    .tuning-card {
+      background: #fff;
+      border: 1.5px solid #d1f2eb;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 8px 0 12px 0;
+      box-shadow: 0 2px 8px rgba(26, 188, 156, 0.08);
+    }
+    .pipe-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 8px 0;
+    }
+    .pipe-pill {
+      padding: 4px 8px;
+      font-size: 0.78em;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1.5px solid #d5dbdb;
+      background: #f8f9f9;
+      color: #34495e;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pipe-pill:hover {
+      background: #ebf5fb;
+      border-color: #3498db;
+      color: #2980b9;
+    }
+    .pipe-pill.active {
+      background: #2471a3;
+      border-color: #1a5276;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(36, 113, 163, 0.35);
+    }
+    .geom-inputs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .geom-field label {
+      display: block;
+      font-size: 0.72em;
+      font-weight: 700;
+      color: #5d6d7e;
+      margin-bottom: 2px;
+    }
+    .geom-field input {
+      width: 100%;
+      padding: 5px 6px;
+      border: 1.5px solid #cad8ea;
+      border-radius: 5px;
+      font-size: 0.82em;
+      font-weight: 700;
+      text-align: center;
+      color: #1c2833;
+    }
+    .geom-field input:focus {
+      border-color: #1abc9c;
+      outline: none;
+    }
+    .auto-find-btn {
+      width: 100%;
+      padding: 9px 12px;
+      background: linear-gradient(135deg, #16a085, #1abc9c);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.85em;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(22, 160, 133, 0.28);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+    .auto-find-btn:hover {
+      background: linear-gradient(135deg, #117864, #16a085);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px rgba(22, 160, 133, 0.38);
+    }
+    .p2-slider-box {
+      background: #fdfefe;
+      border: 1.5px solid #d4efdf;
+      border-radius: 7px;
+      padding: 9px 11px;
+      margin-top: 8px;
+    }
+    .p2-topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .p2-val-badge {
+      font-size: 1.05em;
+      font-weight: 900;
+      color: #196f3d;
+      background: #e8f8f5;
+      padding: 2px 8px;
+      border-radius: 5px;
+      border: 1px solid #a3e4d7;
+    }
+    .p2-slider-input {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      outline: none;
+      accent-color: #1e8449;
+      cursor: pointer;
+    }
+    .slider-subinfo {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72em;
+      color: #7f8c8d;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .excel-p2-table-wrap {
+      max-height: 480px;
+      overflow-y: auto;
+      border: 1px solid #cad8ea;
+      border-radius: 8px;
+      background: #fff;
+    }
+    table.excel-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82em;
+      text-align: right;
+    }
+    table.excel-tbl th {
+      position: sticky;
+      top: 0;
+      background: #0f2d4a;
+      color: #fff;
+      padding: 8px 10px;
+      font-size: 0.78em;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      border: 1px solid #1a4480;
+      z-index: 10;
+      white-space: nowrap;
+    }
+    table.excel-tbl td {
+      padding: 6px 10px;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+      transition: background 0.12s;
+    }
+    table.excel-tbl tbody tr {
+      cursor: pointer;
+    }
+    table.excel-tbl tbody tr:hover {
+      background: #ebf5fb !important;
+    }
+    table.excel-tbl tr.opt-row {
+      background: #fef9e7 !important;
+      font-weight: 800;
+      box-shadow: inset 0 0 0 2px #f39c12;
+    }
+    table.excel-tbl tr.opt-row td {
+      border-color: #f5b041;
+      color: #7d6608;
+    }
+    table.excel-tbl tr.active-tune-row {
+      background: #e8f8f5 !important;
+      outline: 2px solid #27ae60;
+    }
+    table.excel-tbl tr.vel-violation td {
+      background: #fdf2e9;
+      color: #b9770e;
+    }
+    table.excel-tbl tr.flow-low td {
+      color: #94a3b8;
+    }
+    .badge-opt-pill {
+      background: #f1c40f;
+      color: #7d6608;
+      font-size: 0.75em;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 900;
+      border: 1px solid #d4ac0d;
+      display: inline-block;
+    }
+    .badge-ok-pill {
+      background: #d4efdf;
+      color: #196f3d;
+      font-size: 0.75em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .badge-warn-pill {
+      background: #fdebd0;
+      color: #b9770e;
+      font-size: 0.75em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .badge-err-pill {
+      background: #fadbd8;
+      color: #922b21;
+      font-size: 0.75em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .tbl-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-bottom: 1.5px solid #e2e8f0;
+      border-radius: 8px 8px 0 0;
+    }
+
+  </style></head><body>
+  <h1>🔧 Gas Pipeline Diameter Simulation Report</h1>
+  <p><strong>Date:</strong> ${new Date().toLocaleString()} &nbsp;|&nbsp; <strong>Equation:</strong> ${eqMode === 'a' ? 'Panhandle A' : eqMode === 'b' ? 'Panhandle B' : 'General'}</p>
+  ${opt && opt.isOpt ? `<div class="rec"><strong>✅ RECOMMENDED: ${opt.nb}" NB Pipe</strong> — Flow: ${opt.Qmax.toFixed(3)} MMSCFD · P2: ${opt.P2psig?.toFixed(1)} ${inp.punit} · V: ${opt.V.toFixed(2)} m/s</div>` : '<div style="background:#fef9e7;border:2px solid #f39c12;border-radius:8px;padding:12px;margin:10px 0;">⚠️ No single pipe meets all criteria. See table for details.</div>'}
+  <div class="info">
+    <div class="box"><h3>Input Parameters</h3>
+      <div class="row"><span>Source Pressure P1</span><strong>${inp.p1r} ${inp.punit}</strong></div>
+      <div class="row"><span>Outlet Threshold</span><strong>${inp.thrr} ${inp.punit}</strong></div>
+      <div class="row"><span>Required Flow</span><strong>${inp.qReq} MMSCFD = ${(inp.qReq * SCFD_TO_SCMH).toFixed(0)} scm/hr</strong></div>
+      <div class="row"><span>Total Length</span><strong>${inp.L_km_total.toFixed(2)} km</strong></div>
+      <div class="row"><span>Velocity Limit</span><strong>${inp.Vlim} m/s</strong></div>
+    </div>
+    <div class="box"><h3>Gas Properties</h3>
+      <div class="row"><span>Specific Gravity G</span><strong>${parseFloat(document.getElementById('sr_g').value)}</strong></div>
+      <div class="row"><span>Efficiency E</span><strong>${parseFloat(document.getElementById('sr_e').value)}</strong></div>
+      <div class="row"><span>Compressibility Z</span><strong>${parseFloat(document.getElementById('sr_z').value)}</strong></div>
+      <div class="row"><span>Temperature</span><strong>${inp.Tc}°C</strong></div>
+      <div class="row"><span>Friction Factor f</span><strong>${parseFloat(document.getElementById('sr_f').value).toFixed(4)}</strong></div>
+    </div>
+  </div>
+  <h2>📊 Pipe Diameter Comparison Table</h2>
+  <table><thead><tr><th>NB (in)</th><th>I.D. (in)</th><th>Flow (MMSCFD)</th><th>Flow (scm/hr)</th><th>Velocity (m/s)</th><th>P2 (${inp.punit})</th><th>ΔP (psi)</th><th>Status</th></tr></thead>
+  <tbody>${rows}</tbody></table>
+  <h2>🗺️ Pipeline Segments</h2>
+  <table><thead><tr><th>#</th><th>Type</th><th>Label</th><th>Length/Detail</th></tr></thead><tbody>
+  ${segments.map((s, i) => `<tr><td>${i + 1}</td><td>${s.type}</td><td>${s.label}</td><td>${s.type === 'pipe' ? s.length_km + ' km' : s.type === 'compressor' ? 'Ratio ×' + (s.ratio || 1.5) : 'ΔP ' + (s.dp_psi || 5) + ' psi'}</td></tr>`).join('')}
+  </tbody></table>
+  <div style="margin-top:30px;padding-top:10px;border-top:1px solid #ddd;font-size:10px;color:#aaa;text-align:center;">
+    Gas Pipeline Simulator Pro v2.0 · Joy Sarkar · Generated ${new Date().toISOString()}
+  </div>
+  </body></html>`;
+      const win = window.open('', '_blank');
+      win.document.write(html);
+      win.document.close();
+      setTimeout(() => win.print(), 500);
+      notify('Print dialog opened for PDF!', 'info');
+    }
+
+    // ======================= UTILS =======================
+    function notify(msg, type = 'info') {
+      const n = document.getElementById('notif');
+      n.textContent = msg; n.className = 'notif ' + type; n.classList.add('show');
+      setTimeout(() => n.classList.remove('show'), 3000);
+    }
+  </script>
+</body>
+
+</html>

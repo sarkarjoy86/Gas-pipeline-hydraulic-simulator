@@ -1,0 +1,42 @@
+{
+  "name": "gas-pipe-diameter-simulator",
+  "version": "2.0.0",
+  "description": "Gas Pipeline Diameter and Flow Simulation Software based on Panhandle A, B and General Flow Equations",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64",
+    "build:installer": "electron-builder --win nsis --x64"
+  },
+  "keywords": [
+    "pipeline",
+    "gas-flow",
+    "panhandle",
+    "simulation",
+    "engineering"
+  ],
+  "author": "Joy Sarkar",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.joysarkar.pipe.simulator",
+    "productName": "Gas Pipeline Simulator Pro",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "icon.ico"
+    },
+    "files": [
+      "main.js",
+      "pipe_simulator.html",
+      "package.json"
+    ]
+  }
+}
