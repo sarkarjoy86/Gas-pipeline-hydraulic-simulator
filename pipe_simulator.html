@@ -1798,6 +1798,11 @@
     const COLORS = ['#3498db', '#2ecc71', '#e67e22', '#9b59b6', '#1abc9c', '#e74c3c', '#f39c12', '#34495e', '#16a085', '#8e44ad'];
 
     // ======================= APPLICATION STATE =======================
+    let gasParticles = [];
+    let vizPaused = false;
+    let vizMode = 'gas';
+    let vizSpeed = 1.0;
+    let vizMouse = { active: false, x: 0, y: 0 };
     let eqMode = 'excel_master'; // Primary default mode: Verified Excel Master Panhandle B
     let currentNB = 8;
     let currentOD = 8.625;
