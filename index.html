@@ -2949,7 +2949,7 @@
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
       }
 
-      const ML = 120, MR = 125, pipeY = Math.round(H * 0.52);
+      const ML = 122, MR = 128, pipeY = Math.round(H * 0.48);
       const pipeW = Math.max(120, W - ML - MR);
 
       // Visual pipe height scaled smoothly with activeSimState.ID
@@ -2965,26 +2965,36 @@
       drawPipeFlange(ctx, ML, pipeY, pipeH);
       drawPipeFlange(ctx, ML + pipeW, pipeY, pipeH);
 
-      // 3. Left Source Station & Bourdon Gauge P1 (psia)
+      // 3. Left Source Station & Bourdon Gauge P1 BELOW box
       const maxDialP = Math.max(activeSimState.P1_psia * 1.25, 100);
-      drawStationBox(ctx, ML - 95, pipeY - 28, 80, 56, 'INLET / SOURCE', '#c0392b', '#962d22');
-      drawDialGauge(ctx, ML - 55, pipeY - 50, 24, 'P1 INLET', activeSimState.P1_psia, maxDialP, 'psia', null, true, 0.4);
-      drawPipeStub(ctx, ML - 15, pipeY, 15, pipeH);
+      const srcBoxX = ML - 102, srcBoxW = 86, boxH = 54, boxY = pipeY - boxH / 2;
+      const srcCenterX = srcBoxX + srcBoxW / 2;
+      drawPipeStub(ctx, ML - 16, pipeY, 16, pipeH);
+      // Instrument stem connecting box bottom to gauge
+      ctx.fillStyle = '#5c7690';
+      ctx.fillRect(srcCenterX - 3, boxY + boxH, 6, 26);
+      drawStationBox(ctx, srcBoxX, boxY, srcBoxW, boxH, 'INLET / SOURCE', '#c0392b', '#7b241c', 'source', true);
+      drawDialGauge(ctx, srcCenterX, pipeY + 74, 22, 'P1 INLET', activeSimState.P1_psia, maxDialP, 'psia', null, true, 0.4, true);
 
-      // 4. Right Delivery Station, Bourdon Gauge P2 (psia) & Burner Flame
+      // 4. Right Delivery Station, Centered Burner Flame on TOP, Bourdon Gauge P2 BELOW box
       const isDeliveryOk = activeSimState.meetsPres && activeSimState.meetsFlow;
       const isSafe = isDeliveryOk && activeSimState.meetsVel;
       const isHighVel = !activeSimState.meetsVel;
 
       const deliveryBoxCol = isSafe ? '#1e8449' : (isHighVel ? '#d35400' : '#c0392b');
-      const deliveryBoxBorder = isSafe ? '#145a32' : (isHighVel ? '#a04000' : '#962d22');
+      const deliveryBoxBorder = isSafe ? '#145a32' : (isHighVel ? '#a04000' : '#7b241c');
+      const delBoxX = ML + pipeW + 16, delBoxW = 90;
+      const delCenterX = delBoxX + delBoxW / 2;
 
-      drawPipeStub(ctx, ML + pipeW, pipeY, 15, pipeH);
-      drawStationBox(ctx, ML + pipeW + 15, pipeY - 28, 85, 56, 'DELIVERY / OUTLET', deliveryBoxCol, deliveryBoxBorder);
-      drawDialGauge(ctx, ML + pipeW + 45, pipeY - 50, 24, 'P2 OUTLET', activeSimState.P2_psia, maxDialP, 'psia', activeSimState.P2_min_psia, isSafe, 0.3);
+      drawPipeStub(ctx, ML + pipeW, pipeY, 16, pipeH);
+      // Instrument stem connecting delivery box bottom to P2 gauge
+      ctx.fillStyle = '#5c7690';
+      ctx.fillRect(delCenterX - 3, boxY + boxH, 6, 26);
+      drawStationBox(ctx, delBoxX, boxY, delBoxW, boxH, 'DELIVERY / OUTLET', deliveryBoxCol, deliveryBoxBorder, 'delivery', isSafe);
+      drawDialGauge(ctx, delCenterX, pipeY + 74, 22, 'P2 OUTLET', activeSimState.P2_psia, maxDialP, 'psia', activeSimState.P2_min_psia, isSafe, 0.3, true);
 
-      // Burner Flare Stack & Flame
-      drawBurnerStackAndFlame(ctx, ML + pipeW + 80, pipeY - 28, isSafe, isHighVel, animT, activeSimState.V_mps);
+      // Burner Flare Stack & Dancing Flame centered cleanly on TOP of Delivery Station
+      drawBurnerStackAndFlame(ctx, delCenterX, boxY, isSafe, isHighVel, animT, activeSimState.V_mps);
 
       // 5. Specs Banner on Top
       drawSpecsBanner(ctx, ML, ML + pipeW, pipeY - pipeH / 2 - 24);
@@ -3290,33 +3300,98 @@
       ctx.textAlign = 'center';
       ctx.fillText(`${displayVal.toFixed(1)} ${unit}`, cx, cy + r + 15);
 
-      // Gauge Label above
+      // Gauge Label (placed below digital plate when below-box mode is used)
       ctx.fillStyle = '#8ab4d8';
       ctx.font = 'bold 9.5px Segoe UI';
-      ctx.fillText(label, cx, cy - r - 6);
+      if (arguments[11]) {
+        ctx.fillText(label, cx, cy + r + boxH + 15);
+      } else {
+        ctx.fillText(label, cx, cy - r - 6);
+      }
     }
 
-    function drawStationBox(ctx, x, y, w, h, title, colPrimary, colBorder) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      rrect(ctx, x + 2, y + 3, w, h, 5);
+    function drawStationBox(ctx, x, y, w, h, title, colPrimary, colBorder, kind, isHealthy) {
+      // Soft drop shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      rrect(ctx, x + 3, y + 4, w, h, 6);
       ctx.fill();
 
-      const g = ctx.createLinearGradient(0, y, 0, y + h);
-      g.addColorStop(0, colPrimary);
-      g.addColorStop(1, colBorder);
-      ctx.fillStyle = g;
-      rrect(ctx, x, y, w, h, 5);
+      // Brushed Metallic Industrial Skid Frame
+      const skidG = ctx.createLinearGradient(0, y, 0, y + h);
+      skidG.addColorStop(0, '#3e5368');
+      skidG.addColorStop(0.18, '#627d98');
+      skidG.addColorStop(0.5, '#2b3d4f');
+      skidG.addColorStop(1, '#16222e');
+      ctx.fillStyle = skidG;
+      rrect(ctx, x, y, w, h, 6);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-      ctx.lineWidth = 1;
-      rrect(ctx, x, y, w, h, 5);
+      // Top colored status header bar
+      const hdrH = 16;
+      const hdrG = ctx.createLinearGradient(0, y, 0, y + hdrH);
+      hdrG.addColorStop(0, colPrimary);
+      hdrG.addColorStop(1, colBorder);
+      ctx.fillStyle = hdrG;
+      rrect(ctx, x + 2, y + 2, w - 4, hdrH, 4);
+      ctx.fill();
+
+      // Corner mounting bolts
+      ctx.fillStyle = '#b0c4d8';
+      [[x + 5, y + h - 5], [x + w - 5, y + h - 5]].forEach(([bx, by]) => {
+        ctx.beginPath(); ctx.arc(bx, by, 1.5, 0, PI * 2); ctx.fill();
+      });
+
+      // Outer metallic border
+      ctx.strokeStyle = 'rgba(180, 210, 240, 0.35)';
+      ctx.lineWidth = 1.2;
+      rrect(ctx, x, y, w, h, 6);
       ctx.stroke();
 
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 8.5px Segoe UI';
+      // Header Title
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 8px Segoe UI';
       ctx.textAlign = 'center';
-      ctx.fillText(title, x + w / 2, y + h / 2 + 3);
+      ctx.fillText(title, x + w / 2, y + 13);
+
+      // Dark SCADA Control Panel Inset inside station
+      const panelX = x + 6, panelY = y + hdrH + 5, panelW = w - 12, panelH = h - hdrH - 11;
+      ctx.fillStyle = '#07121c';
+      rrect(ctx, panelX, panelY, panelW, panelH, 3);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(100, 160, 210, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Animated Spinning Turbine / Flow Meter Rotor inside panel
+      const rotX = panelX + 14, rotY = panelY + panelH / 2;
+      const isFlowing = activeSimState.Q_MMSCFD > 0 && activeSimState.P2_psia < activeSimState.P1_psia;
+      const spinAng = isFlowing ? animT * Math.max(1.5, activeSimState.V_mps / 8) : 0;
+
+      ctx.strokeStyle = isFlowing ? (isHealthy ? '#00e5ff' : '#ff9800') : '#546e7a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(rotX, rotY, 7, 0, PI * 2); ctx.stroke();
+      for (let b = 0; b < 3; b++) {
+        const a = spinAng + (b * PI * 2) / 3;
+        ctx.beginPath();
+        ctx.moveTo(rotX, rotY);
+        ctx.lineTo(rotX + Math.cos(a) * 6, rotY + Math.sin(a) * 6);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(rotX, rotY, 1.5, 0, PI * 2); ctx.fill();
+
+      // Pulsing SCADA Status LED + Animated Chevrons
+      const pulse = 0.55 + 0.45 * Math.sin(animT * 5);
+      const ledX = panelX + panelW - 10, ledY = panelY + 8;
+      ctx.fillStyle = isFlowing ? (isHealthy ? `rgba(0, 230, 118, ${pulse})` : `rgba(255, 82, 82, ${pulse})`) : '#607d8b';
+      ctx.beginPath(); ctx.arc(ledX, ledY, 3, 0, PI * 2); ctx.fill();
+
+      // Mini status text inside SCADA panel
+      ctx.fillStyle = isFlowing ? (isHealthy ? '#80cbc4' : '#ffab91') : '#90a4ae';
+      ctx.font = 'bold 7.5px Segoe UI';
+      ctx.textAlign = 'left';
+      const stLabel = kind === 'source' ? 'SUPPLY' : (isHealthy ? 'ACTIVE' : 'ALERT');
+      ctx.fillText(stLabel, panelX + 26, panelY + panelH / 2 + 3);
     }
 
     function drawBurnerStackAndFlame(ctx, x, yTopBox, isSafe, isHighVel, animT, vel) {
