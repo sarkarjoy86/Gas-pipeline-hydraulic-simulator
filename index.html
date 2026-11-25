@@ -2313,14 +2313,7 @@
         if (!r.meetsV) rowClasses.push('vel-violation');
         else if (!r.meetsQ) rowClasses.push('flow-low');
 
-        let badges = [];
-        if (isOptRow) badges.push('<span class="badge-opt-pill">⭐ OPTIMAL (Excel)</span>');
-        if (isActiveSim) badges.push('<span class="badge-active-pill">👁️ Active in Simulation</span>');
-        if (!isOptRow && !isActiveSim) {
-          if (r.meetsQ && r.meetsV) badges.push('<span class="badge-ok-pill">✓ Viable</span>');
-          else if (!r.meetsV) badges.push('<span class="badge-warn-pill">⚠️ High Vel</span>');
-          else badges.push('<span class="badge-err-pill">Flow Low</span>');
-        }
+        const statusHtml = getRowStatusHtml(r, isOptRow, isActiveSim);
 
         html += `<tr class="${rowClasses.join(' ')}" onclick="onRowClick(${idx})" id="p2row_${idx}" title="Click to simulate this operating point">
           <td>${r.P1_psia.toFixed(2)}</td>
@@ -2335,12 +2328,25 @@
           <td>${Math.round(r.Q_scmh).toLocaleString()}</td>
           <td>${r.V_fps.toFixed(1)}</td>
           <td style="font-weight:700;color:${r.meetsV ? '#1e8449' : '#d35400'};">${r.V_mps.toFixed(1)}</td>
-          <td style="text-align:center;">${badges.join(' ')}</td>
+          <td style="text-align:center;">${statusHtml}</td>
         </tr>`;
       });
 
       html += `</tbody></table>`;
       tblDiv.innerHTML = html;
+    }
+
+    function getRowStatusHtml(r, isOptRow, isActiveSim) {
+      let badges = [];
+      if (isOptRow) badges.push('<span class="badge-opt-pill">⭐ OPTIMAL</span>');
+      if (isActiveSim) {
+        badges.push('<span class="badge-active-pill">👁️ Active in Simulation</span>');
+      } else if (!isOptRow) {
+        if (r.meetsQ && r.meetsV) badges.push('<span class="badge-ok-pill">✓ Viable</span>');
+        else if (!r.meetsV) badges.push('<span class="badge-warn-pill">⚠️ High Vel</span>');
+        else badges.push('<span class="badge-err-pill">Flow Low</span>');
+      }
+      return badges.join(' ');
     }
 
     function highlightActiveSweepRow() {
@@ -2357,6 +2363,9 @@
         else if (!r.meetsQ) rowClasses.push('flow-low');
 
         el.className = rowClasses.join(' ');
+        if (el.cells && el.cells.length > 0) {
+          el.cells[el.cells.length - 1].innerHTML = getRowStatusHtml(r, isOptRow, isActiveSim);
+        }
       });
     }
 
