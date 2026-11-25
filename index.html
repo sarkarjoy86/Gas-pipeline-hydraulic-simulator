@@ -1846,8 +1846,20 @@
 
         <!-- Tab 2: Compare Pipe Sizes -->
         <div class="tpane" id="t2">
-          <div id="tableDiv" style="overflow-x:auto;">
+          <div style="padding:10px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:0.84em;font-weight:700;color:#1a4a73;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span>📏 Multi-Diameter Output Comparison (Click any row to switch active pipe size)</span>
+            <span id="t2MetaLabel" style="color:#2471a3;font-size:0.9em;"></span>
+          </div>
+          <div id="tableDiv" style="overflow-x:auto;padding:10px 12px 0;">
             <div style="text-align:center;color:#bbb;padding:40px;font-size:.88em;">⏳ Run simulation to see comparison table...</div>
+          </div>
+          <div class="charts-grid-2">
+            <div class="chart-box-pro">
+              <canvas id="cmpFlowChart" height="330" style="width:100%;height:330px;display:block;"></canvas>
+            </div>
+            <div class="chart-box-pro">
+              <canvas id="cmpVelChart" height="330" style="width:100%;height:330px;display:block;"></canvas>
+            </div>
           </div>
         </div>
         <!-- Tab 3: Pressure & Velocity Profile (Segment-by-Segment + Table) -->
@@ -2563,6 +2575,7 @@
       });
       lastRes = results;
       renderTable(inp, results);
+      renderCompareCharts(inp, results);
       resizeAllCanvases();
       renderPressureChart();
       renderFlowChart();
@@ -2612,6 +2625,103 @@
       segments.push({ id: segIdCnt++, type: 'pipe', label: label || 'Pipeline', length_km: len || 32, len_unit: 'km' });
     }
 
+    
+    function renderCompareCharts(inp, res) {
+      if (!res || !res.length) return;
+      const meta = document.getElementById('t2MetaLabel');
+      if (meta) meta.textContent = `At Active P₂ = ${activeSimState.P2_psia.toFixed(1)} psia · Target Q = ${activeSimState.Q_req} MMSCFD`;
+
+      const fCv = document.getElementById('cmpFlowChart');
+      const vCv = document.getElementById('cmpVelChart');
+      if (!fCv || !vCv) return;
+      resizeAllCanvases();
+
+      const pad = { l: 58, r: 22, t: 42, b: 48 };
+
+      // --- Chart A: Max Flow Output (MMSCFD) per Pipe Size ---
+      const W1 = fCv.width, H1 = fCv.height, ctx1 = fCv.getContext('2d');
+      ctx1.fillStyle = '#fff'; ctx1.fillRect(0, 0, W1, H1);
+      const cW1 = W1 - pad.l - pad.r, cH1 = H1 - pad.t - pad.b;
+      const maxQ = Math.max(...res.map(r => r.Qmax), activeSimState.Q_req * 1.2, 5) * 1.12;
+
+      ctx1.strokeStyle = '#eef2f6'; ctx1.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = pad.t + cH1 - (i / 5) * cH1;
+        ctx1.beginPath(); ctx1.moveTo(pad.l, y); ctx1.lineTo(pad.l + cW1, y); ctx1.stroke();
+        ctx1.fillStyle = '#64748b'; ctx1.font = '10px Segoe UI'; ctx1.textAlign = 'right';
+        ctx1.fillText((i / 5 * maxQ).toFixed(1), pad.l - 6, y + 4);
+      }
+
+      const bW = Math.min(42, (cW1 / res.length) * 0.62);
+      res.forEach((r, i) => {
+        const cx = pad.l + (i + 0.5) * (cW1 / res.length);
+        const bH = Math.min(cH1, (r.Qmax / maxQ) * cH1);
+        const isCur = r.nb === activeSimState.NB;
+        ctx1.fillStyle = r.isOpt ? (isCur ? '#1e8449' : '#27ae60') : (r.meetsFlow ? '#f39c12' : '#e74c3c');
+        ctx1.fillRect(cx - bW / 2, pad.t + cH1 - bH, bW, bH);
+        if (isCur) {
+          ctx1.strokeStyle = '#0b2545'; ctx1.lineWidth = 2.5;
+          ctx1.strokeRect(cx - bW / 2, pad.t + cH1 - bH, bW, bH);
+        }
+        ctx1.fillStyle = '#1e293b'; ctx1.font = 'bold 10px Segoe UI'; ctx1.textAlign = 'center';
+        ctx1.fillText(r.nb + '"', cx, pad.t + cH1 + 16);
+        ctx1.fillStyle = r.meetsFlow ? '#145a32' : '#922b21'; ctx1.font = 'bold 9px Segoe UI';
+        ctx1.fillText(r.Qmax.toFixed(2), cx, pad.t + cH1 - bH - 5);
+      });
+
+      const qY = pad.t + cH1 - (activeSimState.Q_req / maxQ) * cH1;
+      ctx1.strokeStyle = '#0b2545'; ctx1.lineWidth = 2; ctx1.setLineDash([5, 4]);
+      ctx1.beginPath(); ctx1.moveTo(pad.l, qY); ctx1.lineTo(pad.l + cW1, qY); ctx1.stroke();
+      ctx1.setLineDash([]);
+      ctx1.fillStyle = '#0b2545'; ctx1.font = 'bold 9.5px Segoe UI'; ctx1.textAlign = 'left';
+      ctx1.fillText(`Target Flow = ${activeSimState.Q_req} MMSCFD`, pad.l + 6, qY - 5);
+
+      ctx1.fillStyle = '#0b2545'; ctx1.font = 'bold 11.5px Segoe UI'; ctx1.textAlign = 'center';
+      ctx1.fillText('Achievable Flow Output (MMSCFD) by Pipe Size', W1 / 2, 22);
+
+      // --- Chart B: Gas Velocity (m/s) per Pipe Size ---
+      const W2 = vCv.width, H2 = vCv.height, ctx2 = vCv.getContext('2d');
+      ctx2.fillStyle = '#fff'; ctx2.fillRect(0, 0, W2, H2);
+      const cW2 = W2 - pad.l - pad.r, cH2 = H2 - pad.t - pad.b;
+      const maxV = Math.max(...res.map(r => r.V), activeSimState.V_limit * 1.25, 35);
+
+      ctx2.strokeStyle = '#eef2f6'; ctx2.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = pad.t + cH2 - (i / 5) * cH2;
+        ctx2.beginPath(); ctx2.moveTo(pad.l, y); ctx2.lineTo(pad.l + cW2, y); ctx2.stroke();
+        ctx2.fillStyle = '#64748b'; ctx2.font = '10px Segoe UI'; ctx2.textAlign = 'right';
+        ctx2.fillText((i / 5 * maxV).toFixed(0) + ' m/s', pad.l - 6, y + 4);
+      }
+
+      const vLimY = pad.t + cH2 - (activeSimState.V_limit / maxV) * cH2;
+      ctx2.fillStyle = 'rgba(231, 76, 60, 0.08)';
+      ctx2.fillRect(pad.l, pad.t, cW2, Math.max(0, vLimY - pad.t));
+      ctx2.strokeStyle = '#e74c3c'; ctx2.lineWidth = 2; ctx2.setLineDash([5, 4]);
+      ctx2.beginPath(); ctx2.moveTo(pad.l, vLimY); ctx2.lineTo(pad.l + cW2, vLimY); ctx2.stroke();
+      ctx2.setLineDash([]);
+      ctx2.fillStyle = '#c0392b'; ctx2.font = 'bold 9.5px Segoe UI'; ctx2.textAlign = 'right';
+      ctx2.fillText(`Safety Limit = ${activeSimState.V_limit} m/s`, pad.l + cW2 - 6, vLimY - 5);
+
+      res.forEach((r, i) => {
+        const cx = pad.l + (i + 0.5) * (cW2 / res.length);
+        const bH = Math.min(cH2, (r.V / maxV) * cH2);
+        const isCur = r.nb === activeSimState.NB;
+        ctx2.fillStyle = r.meetsVel ? (isCur ? '#1a5276' : '#3498db') : '#e74c3c';
+        ctx2.fillRect(cx - bW / 2, pad.t + cH2 - bH, bW, bH);
+        if (isCur) {
+          ctx2.strokeStyle = '#0b2545'; ctx2.lineWidth = 2.5;
+          ctx2.strokeRect(cx - bW / 2, pad.t + cH2 - bH, bW, bH);
+        }
+        ctx2.fillStyle = '#1e293b'; ctx2.font = 'bold 10px Segoe UI'; ctx2.textAlign = 'center';
+        ctx2.fillText(r.nb + '"', cx, pad.t + cH2 + 16);
+        ctx2.fillStyle = r.meetsVel ? '#1a5276' : '#922b21'; ctx2.font = 'bold 9px Segoe UI';
+        ctx2.fillText(r.V.toFixed(1), cx, pad.t + cH2 - bH - 5);
+      });
+
+      ctx2.fillStyle = '#0b2545'; ctx2.font = 'bold 11.5px Segoe UI'; ctx2.textAlign = 'center';
+      ctx2.fillText('Gas Velocity (m/s) by Pipe Size', W2 / 2, 22);
+    }
+
     function renderTable(inp, res) {
       const div = document.getElementById('tableDiv');
       if (!div) return;
@@ -2630,7 +2740,7 @@
         if (r.isOpt) sB = '<span class="badge b-opt">✅ OPTIMAL</span>';
         else if (r.meetsFlow && !r.meetsVel) sB = '<span class="badge b-warn">Vel High</span>';
         else if (!r.meetsFlow) sB = '<span class="badge b-warn">Flow Low</span>';
-        html += `<tr class="${cls}">
+        html += `<tr class="${cls} ${r.nb === activeSimState.NB ? 'active-sim-row' : ''}" style="cursor:pointer;" onclick="selectPipeSize(${r.nb})" title="Click to select ${r.nb}&quot; pipe">
           <td><strong>${r.nb}"</strong></td><td>${r.D.toFixed(3)}</td><td>${r.pipe.od.toFixed(3)}</td><td>${r.pipe.w.toFixed(3)}</td>
           <td style="color:${r.meetsFlow ? '#1e8449' : '#c0392b'};font-weight:700;">${r.Qmax.toFixed(4)}</td>
           <td>${(r.Qmax * SCFD_TO_SCMH).toFixed(0)}</td>
@@ -2714,13 +2824,13 @@
 
     // ======================= CANVAS INITIALIZATION & CONTINUOUS LOOP =======================
     function resizeAllCanvases() {
-      ['vizCanvas', 'pChart', 'dpDistChart', 'fChart', 'dPChart', 'velDiamChart', 'sChart', 'vP2Chart'].forEach(id => {
+      ['vizCanvas', 'cmpFlowChart', 'cmpVelChart', 'pChart', 'dpDistChart', 'fChart', 'dPChart', 'velDiamChart', 'sChart', 'vP2Chart'].forEach(id => {
         const c = document.getElementById(id);
         if (!c) return;
         const parentEl = c.parentElement;
         const parentW = parentEl ? parentEl.offsetWidth : 0;
         c.width = Math.max(320, (parentW > 60 ? parentW - 20 : 900));
-        const hVal = (id === 'vizCanvas') ? 380 : (id === 'pChart' || id === 'dpDistChart' ? 360 : (id === 'velDiamChart' ? 300 : 340));
+        const hVal = (id === 'vizCanvas') ? 380 : (id === 'pChart' || id === 'dpDistChart' ? 360 : (id === 'velDiamChart' ? 300 : (id === 'cmpFlowChart' || id === 'cmpVelChart' ? 330 : 340)));
         c.height = hVal;
         c.style.height = hVal + 'px';
         c.style.display = 'block';
@@ -3411,7 +3521,8 @@
     function renderActiveTabCharts() {
       const activePane = document.querySelector('.tpane.active');
       const id = activePane ? activePane.id : 't1';
-      if (id === 't3') renderPressureChart();
+      if (id === 't2') _doSim();
+      else if (id === 't3') renderPressureChart();
       else if (id === 't4') renderFlowChart();
       else if (id === 't5') renderSegmentChart();
       else if (id === 't6') renderDetail();
@@ -4114,7 +4225,8 @@
       resizeAllCanvases();
       if (id === 't1') renderP2SweepTable();
       if (id === 't2') _doSim();
-      if (id === 't3') renderPressureChart();
+      if (id === 't2') _doSim();
+      else if (id === 't3') renderPressureChart();
       if (id === 't4') renderFlowChart();
       if (id === 't5') renderSegmentChart();
       if (id === 't6') renderDetail();
