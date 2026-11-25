@@ -1391,6 +1391,89 @@
       box-shadow: 0 1px 4px rgba(39, 174, 96, 0.4);
     }
 
+
+    /* ===== FULL-SCREEN RESULTS & PRO GRAPHS ===== */
+    #resultsCard.fullscreen-mode {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      z-index: 9999 !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      background: #f8fafc !important;
+      box-shadow: none !important;
+    }
+    #resultsCard.fullscreen-mode .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .fs-toggle-btn {
+      margin-left: auto;
+      margin-right: 10px;
+      padding: 5px 12px;
+      background: linear-gradient(135deg, #0f2d4a, #1a4a73);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.78em;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+      white-space: nowrap;
+      align-self: center;
+    }
+    .fs-toggle-btn:hover {
+      background: linear-gradient(135deg, #1a4a73, #2471a3);
+      transform: translateY(-1px);
+    }
+    .fs-toggle-btn.active-fs {
+      background: linear-gradient(135deg, #c0392b, #e74c3c);
+    }
+    .charts-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 14px;
+      padding: 12px;
+    }
+    .chart-box-pro {
+      background: #fff;
+      border: 1.5px solid #dbe5f0;
+      border-radius: 10px;
+      padding: 8px;
+      box-shadow: 0 2px 8px rgba(15, 45, 74, 0.05);
+    }
+    .rep-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .rep-kpi {
+      background: #fff;
+      border: 1.5px solid #cad8ea;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .rep-kpi .rk-lbl { font-size: 0.72em; font-weight: 800; color: #5d6d7e; text-transform: uppercase; }
+    .rep-kpi .rk-val { font-size: 1.35em; font-weight: 900; color: #0b2545; margin: 3px 0; }
+    .rep-kpi .rk-sub { font-size: 0.72em; color: #64748b; font-weight: 600; }
+    .prog-bar-bg {
+      width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; margin-top: 5px;
+    }
+    .prog-bar-fill {
+      height: 100%; border-radius: 5px; transition: width 0.3s;
+    }
+
   </style>
 </head>
 
@@ -1737,6 +1820,7 @@
           <button class="tbtn" onclick="showT('t4',this)">📉 Flow vs Diameter</button>
           <button class="tbtn" onclick="showT('t5',this)">🗺️ Segment Profile</button>
           <button class="tbtn" onclick="showT('t6',this)">🔬 Report</button>
+          <button id="fsResultsBtn" class="fs-toggle-btn" onclick="toggleResultsFullscreen()" title="Toggle Full Screen (Esc to exit)">⛶ Full Screen</button>
         </div>
 
         <!-- Tab 1: P2 Sweep Table (Excel View) -->
@@ -1772,8 +1856,13 @@
             <span>📈 Pressure Drop &amp; Velocity Growth Along Pipeline Distance (Segment-by-Segment)</span>
             <span id="t3MetaLabel" style="color:#2471a3;font-size:0.9em;"></span>
           </div>
-          <div style="padding:12px;">
-            <canvas id="pChart" height="360" style="width:100%;height:360px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
+          <div class="charts-grid-2">
+            <div class="chart-box-pro">
+              <canvas id="pChart" height="360" style="width:100%;height:360px;display:block;"></canvas>
+            </div>
+            <div class="chart-box-pro">
+              <canvas id="dpDistChart" height="360" style="width:100%;height:360px;display:block;"></canvas>
+            </div>
           </div>
           <div style="padding:0 12px 14px;">
             <div style="font-size:0.82em;font-weight:800;color:#0b2545;margin-bottom:6px;">📋 Segment-by-Segment Hydraulic Breakdown Table (10 Equal Segments)</div>
@@ -1787,9 +1876,16 @@
             <span>📉 Impact of Pipe Diameter Change on Flow Rate (Q), Outlet Pressure (P2) &amp; Velocity</span>
             <span id="t4MetaLabel" style="color:#2471a3;font-size:0.9em;"></span>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;">
-            <canvas id="fChart" height="340" style="width:100%;height:340px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
-            <canvas id="dPChart" height="340" style="width:100%;height:340px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
+          <div class="charts-grid-2">
+            <div class="chart-box-pro">
+              <canvas id="fChart" height="340" style="width:100%;height:340px;display:block;"></canvas>
+            </div>
+            <div class="chart-box-pro">
+              <canvas id="dPChart" height="340" style="width:100%;height:340px;display:block;"></canvas>
+            </div>
+            <div class="chart-box-pro" style="grid-column: 1 / -1;">
+              <canvas id="velDiamChart" height="300" style="width:100%;height:300px;display:block;"></canvas>
+            </div>
           </div>
           <div style="padding:0 12px 14px;">
             <div style="font-size:0.82em;font-weight:800;color:#0b2545;margin-bottom:6px;">📋 Diameter Sensitivity Table (Click any row to switch Pipe Size)</div>
@@ -1803,9 +1899,13 @@
             <span>🗺️ Flow (Q) &amp; Gas Velocity (V) Curves Across Outlet Pressure (P2) Sweep</span>
             <span id="t5MetaLabel" style="color:#2471a3;font-size:0.9em;"></span>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;">
-            <canvas id="sChart" height="340" style="width:100%;height:340px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
-            <canvas id="vP2Chart" height="340" style="width:100%;height:340px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
+          <div class="charts-grid-2">
+            <div class="chart-box-pro">
+              <canvas id="sChart" height="340" style="width:100%;height:340px;display:block;"></canvas>
+            </div>
+            <div class="chart-box-pro">
+              <canvas id="vP2Chart" height="340" style="width:100%;height:340px;display:block;"></canvas>
+            </div>
           </div>
           <div style="padding:0 12px 14px;">
             <div style="font-size:0.82em;font-weight:800;color:#0b2545;margin-bottom:6px;">📋 Segment Node &amp; Sweep Operating Summary Table</div>
@@ -2614,13 +2714,13 @@
 
     // ======================= CANVAS INITIALIZATION & CONTINUOUS LOOP =======================
     function resizeAllCanvases() {
-      ['vizCanvas', 'pChart', 'fChart', 'dPChart', 'sChart', 'vP2Chart'].forEach(id => {
+      ['vizCanvas', 'pChart', 'dpDistChart', 'fChart', 'dPChart', 'velDiamChart', 'sChart', 'vP2Chart'].forEach(id => {
         const c = document.getElementById(id);
         if (!c) return;
         const parentEl = c.parentElement;
         const parentW = parentEl ? parentEl.offsetWidth : 0;
         c.width = Math.max(320, (parentW > 60 ? parentW - 20 : 900));
-        const hVal = (id === 'vizCanvas') ? 380 : (id === 'pChart' ? 360 : 340);
+        const hVal = (id === 'vizCanvas') ? 380 : (id === 'pChart' || id === 'dpDistChart' ? 360 : (id === 'velDiamChart' ? 300 : 340));
         c.height = hVal;
         c.style.height = hVal + 'px';
         c.style.display = 'block';
@@ -3286,7 +3386,29 @@
       window.addEventListener('resize', resizeAllCanvases);
     })();
 
-function renderActiveTabCharts() {
+
+    function toggleResultsFullscreen() {
+      const card = document.getElementById('resultsCard');
+      const btn = document.getElementById('fsResultsBtn');
+      if (!card) return;
+      const isFS = card.classList.toggle('fullscreen-mode');
+      if (btn) {
+        btn.innerHTML = isFS ? '✕ Exit Full Screen' : '⛶ Full Screen';
+        btn.classList.toggle('active-fs', isFS);
+      }
+      setTimeout(() => {
+        resizeAllCanvases();
+        renderActiveTabCharts();
+      }, 40);
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const card = document.getElementById('resultsCard');
+        if (card && card.classList.contains('fullscreen-mode')) toggleResultsFullscreen();
+      }
+    });
+
+    function renderActiveTabCharts() {
       const activePane = document.querySelector('.tpane.active');
       const id = activePane ? activePane.id : 't1';
       if (id === 't3') renderPressureChart();
@@ -3434,6 +3556,46 @@ function renderActiveTabCharts() {
       ctx.fillText(`Segment-by-Segment Pressure Drop & Velocity Growth — ${activeSimState.NB}" NB Pipe`, W / 2, 20);
       ctx.fillStyle = '#555'; ctx.font = '10.5px Segoe UI';
       ctx.fillText('Pipeline Distance (km) →   [ 🔵 Blue: Pressure (psia)  |  🟠 Orange: Gas Velocity (m/s) ]', W / 2, pad.t + cH + 40);
+
+      
+      // --- Chart 1B: Segment-by-Segment ΔP & Pressure Gradient (psi/km) ---
+      const dpCv = document.getElementById('dpDistChart');
+      if (dpCv) {
+        const W2 = dpCv.width, H2 = dpCv.height, ctx2 = dpCv.getContext('2d');
+        ctx2.fillStyle = '#fff'; ctx2.fillRect(0, 0, W2, H2);
+        const pad2 = { l: 58, r: 24, t: 44, b: 56 };
+        const cW2 = W2 - pad2.l - pad2.r, cH2 = H2 - pad2.t - pad2.b;
+        const segsOnly = pts.slice(1);
+        const maxSegDP = Math.max(...segsOnly.map(s => s.segDP), 5) * 1.18;
+
+        ctx2.strokeStyle = '#eef2f6'; ctx2.lineWidth = 1;
+        for (let i = 0; i <= 5; i++) {
+          const y = pad2.t + cH2 - (i / 5) * cH2;
+          ctx2.beginPath(); ctx2.moveTo(pad2.l, y); ctx2.lineTo(pad2.l + cW2, y); ctx2.stroke();
+          ctx2.fillStyle = '#64748b'; ctx2.font = 'bold 10px Segoe UI'; ctx2.textAlign = 'right';
+          ctx2.fillText((i / 5 * maxSegDP).toFixed(1) + ' psi', pad2.l - 6, y + 4);
+        }
+
+        const bW2 = Math.min(34, (cW2 / segsOnly.length) * 0.62);
+        segsOnly.forEach((s, idx) => {
+          const cx = pad2.l + (idx + 0.5) * (cW2 / segsOnly.length);
+          const bH = (s.segDP / maxSegDP) * cH2;
+          const g = ctx2.createLinearGradient(0, pad2.t + cH2 - bH, 0, pad2.t + cH2);
+          g.addColorStop(0, '#e67e22');
+          g.addColorStop(1, '#f5b041');
+          ctx2.fillStyle = g;
+          ctx2.fillRect(cx - bW2 / 2, pad2.t + cH2 - bH, bW2, bH);
+          ctx2.fillStyle = '#935116'; ctx2.font = 'bold 9px Segoe UI'; ctx2.textAlign = 'center';
+          ctx2.fillText(s.segDP.toFixed(1), cx, pad2.t + cH2 - bH - 5);
+          ctx2.fillStyle = '#475569'; ctx2.font = '9.5px Segoe UI';
+          ctx2.fillText('S' + s.seg, cx, pad2.t + cH2 + 16);
+        });
+
+        ctx2.fillStyle = '#0b2545'; ctx2.font = 'bold 12px Segoe UI'; ctx2.textAlign = 'center';
+        ctx2.fillText('Pressure Drop (ΔP psi) per Segment (Non-Linear Expansion)', W2 / 2, 20);
+        ctx2.fillStyle = '#555'; ctx2.font = '10.5px Segoe UI';
+        ctx2.fillText(`Notice: Downstream segments lose more pressure per km due to higher gas velocity`, W2 / 2, pad2.t + cH2 + 40);
+      }
 
       // Render 10-segment table below chart
       const tDiv = document.getElementById('t3TableDiv');
@@ -3596,6 +3758,55 @@ function renderActiveTabCharts() {
 
       ctx2.fillStyle = '#0b2545'; ctx2.font = 'bold 11.5px Segoe UI'; ctx2.textAlign = 'center';
       ctx2.fillText(`Outlet Pressure P2 (psia) for Target Q = ${Q_req} MMSCFD`, W2 / 2, 22);
+
+      
+      // --- Chart 2C: Gas Velocity (m/s) vs Pipe Diameter ---
+      const vDCv = document.getElementById('velDiamChart');
+      if (vDCv) {
+        const W3 = vDCv.width, H3 = vDCv.height, ctx3 = vDCv.getContext('2d');
+        ctx3.fillStyle = '#fff'; ctx3.fillRect(0, 0, W3, H3);
+        const pad3 = { l: 58, r: 24, t: 40, b: 48 };
+        const cW3 = W3 - pad3.l - pad3.r, cH3 = H3 - pad3.t - pad3.b;
+        const maxVelD = Math.max(...rows.map(r => Math.min(r.V_mps, 120)), activeSimState.V_limit * 1.4);
+
+        ctx3.strokeStyle = '#eef2f6'; ctx3.lineWidth = 1;
+        for (let i = 0; i <= 5; i++) {
+          const y = pad3.t + cH3 - (i / 5) * cH3;
+          ctx3.beginPath(); ctx3.moveTo(pad3.l, y); ctx3.lineTo(pad3.l + cW3, y); ctx3.stroke();
+          ctx3.fillStyle = '#64748b'; ctx3.font = '10px Segoe UI'; ctx3.textAlign = 'right';
+          ctx3.fillText((i / 5 * maxVelD).toFixed(0) + ' m/s', pad3.l - 6, y + 4);
+        }
+
+        const vLimY = pad3.t + cH3 - (activeSimState.V_limit / maxVelD) * cH3;
+        ctx3.fillStyle = 'rgba(231, 76, 60, 0.08)';
+        ctx3.fillRect(pad3.l, pad3.t, cW3, Math.max(0, vLimY - pad3.t));
+        ctx3.strokeStyle = '#e74c3c'; ctx3.lineWidth = 2; ctx3.setLineDash([5, 4]);
+        ctx3.beginPath(); ctx3.moveTo(pad3.l, vLimY); ctx3.lineTo(pad3.l + cW3, vLimY); ctx3.stroke();
+        ctx3.setLineDash([]);
+        ctx3.fillStyle = '#c0392b'; ctx3.font = 'bold 9.5px Segoe UI'; ctx3.textAlign = 'right';
+        ctx3.fillText(`Safety Limit = ${activeSimState.V_limit} m/s (98.4 ft/s)`, pad3.l + cW3 - 6, vLimY - 5);
+
+        const bW3 = Math.min(40, (cW3 / rows.length) * 0.6);
+        rows.forEach((r, i) => {
+          const cx = pad3.l + (i + 0.5) * (cW3 / rows.length);
+          const vCap = Math.min(r.V_mps, maxVelD);
+          const bH = (vCap / maxVelD) * cH3;
+          const isCur = r.nb === activeSimState.NB;
+          ctx3.fillStyle = r.meetsVel ? (isCur ? '#1e8449' : '#2ecc71') : '#e74c3c';
+          ctx3.fillRect(cx - bW3 / 2, pad3.t + cH3 - bH, bW3, bH);
+          if (isCur) {
+            ctx3.strokeStyle = '#0b2545'; ctx3.lineWidth = 2.5;
+            ctx3.strokeRect(cx - bW3 / 2, pad3.t + cH3 - bH, bW3, bH);
+          }
+          ctx3.fillStyle = '#1e293b'; ctx3.font = 'bold 9.5px Segoe UI'; ctx3.textAlign = 'center';
+          ctx3.fillText(r.nb + '"', cx, pad3.t + cH3 + 16);
+          ctx3.fillStyle = r.meetsVel ? '#145a32' : '#922b21';
+          ctx3.fillText(r.V_mps.toFixed(1), cx, pad3.t + cH3 - bH - 5);
+        });
+
+        ctx3.fillStyle = '#0b2545'; ctx3.font = 'bold 11.5px Segoe UI'; ctx3.textAlign = 'center';
+        ctx3.fillText(`Gas Velocity (m/s) Across Standard Pipe Diameters at Active P2 = ${activeSimState.P2_psia.toFixed(1)} psia`, W3 / 2, 22);
+      }
 
       // Render Diameter Sensitivity Table below
       const tDiv = document.getElementById('t4TableDiv');
@@ -3760,23 +3971,68 @@ function renderActiveTabCharts() {
       const st = activeSimState;
       const segs = getSegmentPoints(10);
       const diams = computeDiameterComparison();
+      const velPct = Math.min(100, (st.V_mps / st.V_limit) * 100);
+      const velMargin = ((1 - st.V_mps / st.V_limit) * 100);
+      const pMargin = st.P2_psia - st.P2_min_psia;
 
-      let html = '';
+      let html = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <h2 style="margin:0;color:#0b2545;font-size:1.15em;">📑 Comprehensive Hydraulic Engineering Report</h2>
+            <div style="font-size:0.78em;color:#64748b;">Pipeline Sizing, Segment-by-Segment Profile &amp; Optimal Operating Envelope</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button onclick="toggleResultsFullscreen()" class="small-btn" style="padding:6px 12px;background:#0f2d4a;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">⛶ Full-Screen Report</button>
+            <button onclick="exportPDF()" class="small-btn" style="padding:6px 12px;background:#d35400;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">📄 Export PDF</button>
+          </div>
+        </div>
+      `;
+
+      // KPI Summary Strip
+      html += `<div class="rep-kpi-strip">
+        <div class="rep-kpi">
+          <div class="rk-lbl">Selected Pipe</div>
+          <div class="rk-val" style="color:#1a5276;">${st.NB}" NB</div>
+          <div class="rk-sub">I.D. ${st.ID.toFixed(3)}" · Wall ${st.Thickness.toFixed(3)}"</div>
+        </div>
+        <div class="rep-kpi">
+          <div class="rk-lbl">Outlet Pressure (P<sub>2</sub>)</div>
+          <div class="rk-val" style="color:${st.meetsPres ? '#1e8449' : '#c0392b'};">${st.P2_psia.toFixed(2)} psia</div>
+          <div class="rk-sub">${(st.P2_psia - ATM).toFixed(2)} psig (Margin: +${pMargin.toFixed(1)} psi)</div>
+        </div>
+        <div class="rep-kpi">
+          <div class="rk-lbl">Gas Flow Rate (Q)</div>
+          <div class="rk-val" style="color:${st.meetsFlow ? '#1e8449' : '#c0392b'};">${st.Q_MMSCFD.toFixed(4)}</div>
+          <div class="rk-sub">MMSCFD · ${Math.round(st.Q_scmh).toLocaleString()} scm/h</div>
+        </div>
+        <div class="rep-kpi">
+          <div class="rk-lbl">Outlet Velocity (V)</div>
+          <div class="rk-val" style="color:${st.meetsVel ? '#1e8449' : '#d35400'};">${st.V_mps.toFixed(2)} m/s</div>
+          <div class="rk-sub">${st.V_fps.toFixed(1)} ft/sec (${velMargin >= 0 ? velMargin.toFixed(1) + '% headroom' : 'EXCEEDED'})</div>
+          <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${velPct}%;background:${st.meetsVel ? '#27ae60' : '#e74c3c'};"></div></div>
+        </div>
+        <div class="rep-kpi">
+          <div class="rk-lbl">Total Drop (ΔP)</div>
+          <div class="rk-val">${st.deltaP.toFixed(2)} psi</div>
+          <div class="rk-sub">Over ${st.L_km.toFixed(1)} km (${st.L_miles.toFixed(2)} mi)</div>
+        </div>
+      </div>`;
+
       if (st.isOptimal) {
         html += `<div class="rec ok">
           <h3>✅ Optimal Hydraulic Operating Point Verified — ${st.NB}" NB Pipe (I.D. ${st.ID.toFixed(3)}")</h3>
           <ul>
-            <li><strong>Optimal Outlet Pressure ($P_2^*$):</strong> <strong>${st.P2_psia.toFixed(2)} psia</strong> (${(st.P2_psia - ATM).toFixed(2)} psig) — highest downstream delivery pressure satisfying target flow &amp; velocity limit.</li>
-            <li><strong>Achieved Gas Flow Rate ($Q$):</strong> <strong>${st.Q_MMSCFD.toFixed(4)} MMSCFD</strong> = <strong>${Math.round(st.Q_scfh).toLocaleString()} scf/h</strong> = <strong>${Math.round(st.Q_scmh).toLocaleString()} scm/h</strong> (Target: ${st.Q_req} MMSCFD ✓).</li>
-            <li><strong>Gas Velocity ($V$):</strong> <strong>${st.V_mps.toFixed(2)} m/s</strong> (<strong>${st.V_fps.toFixed(1)} ft/sec</strong>) — safely below ${st.V_limit} m/s (98.4 ft/s) erosion threshold ✓.</li>
-            <li><strong>Total Pressure Drop ($\Delta P$):</strong> <strong>${st.deltaP.toFixed(2)} psi</strong> across <strong>${st.L_km.toFixed(2)} km</strong> (${st.L_miles.toFixed(4)} miles).</li>
+            <li><strong>Optimal Outlet Pressure (P<sub>2</sub>*):</strong> <strong>${st.P2_psia.toFixed(2)} psia</strong> (${(st.P2_psia - ATM).toFixed(2)} psig) — highest downstream delivery pressure satisfying target flow &amp; velocity limit.</li>
+            <li><strong>Achieved Gas Flow Rate (Q):</strong> <strong>${st.Q_MMSCFD.toFixed(4)} MMSCFD</strong> = <strong>${Math.round(st.Q_scfh).toLocaleString()} scf/h</strong> = <strong>${Math.round(st.Q_scmh).toLocaleString()} scm/h</strong> (Target: ${st.Q_req} MMSCFD ✓).</li>
+            <li><strong>Gas Velocity (V):</strong> <strong>${st.V_mps.toFixed(2)} m/s</strong> (<strong>${st.V_fps.toFixed(1)} ft/sec</strong>) — safely below ${st.V_limit} m/s (98.4 ft/s) erosion threshold ✓.</li>
+            <li><strong>Total Pressure Drop (ΔP):</strong> <strong>${st.deltaP.toFixed(2)} psi</strong> across <strong>${st.L_km.toFixed(2)} km</strong> (${st.L_miles.toFixed(4)} miles).</li>
           </ul>
         </div>`;
       } else {
         html += `<div class="rec warn">
-          <h3>⚠️ Current Operating Point Notice — ${st.NB}" NB Pipe at P2 = ${st.P2_psia.toFixed(1)} psia</h3>
+          <h3>⚠️ Current Operating Point Notice — ${st.NB}" NB Pipe at P<sub>2</sub> = ${st.P2_psia.toFixed(1)} psia</h3>
           <ul>
-            <li>Flow: <strong>${st.Q_MMSCFD.toFixed(4)} MMSCFD</strong> (Required: ${st.Q_req} MMSCFD) · Velocity: <strong>${st.V_mps.toFixed(2)} m/s</strong> (Limit: ${st.V_limit} m/s) · P2: <strong>${st.P2_psia.toFixed(1)} psia</strong> (Min: ${st.P2_min_psia} psia).</li>
+            <li>Flow: <strong>${st.Q_MMSCFD.toFixed(4)} MMSCFD</strong> (Required: ${st.Q_req} MMSCFD) · Velocity: <strong>${st.V_mps.toFixed(2)} m/s</strong> (Limit: ${st.V_limit} m/s) · P<sub>2</sub>: <strong>${st.P2_psia.toFixed(1)} psia</strong> (Min: ${st.P2_min_psia} psia).</li>
             <li>Use <strong>⚡ Auto-Find Optimal I.D. &amp; P2</strong> in the sidebar or click the yellow ⭐ OPTIMAL row in the P2 Sweep Table.</li>
           </ul>
         </div>`;
@@ -3784,19 +4040,29 @@ function renderActiveTabCharts() {
 
       html += `<div class="d-grid">
         <div class="d-box"><h4>📥 Project Design Parameters</h4>
-          ${dr('Source Pressure P1', `${st.P1_psia.toFixed(2)} psia (${(st.P1_psia - ATM).toFixed(2)} psig)`)}
-          ${dr('Active Outlet P2', `${st.P2_psia.toFixed(2)} psia (${(st.P2_psia - ATM).toFixed(2)} psig)`)}
-          ${dr('Min P2 Threshold', `${st.P2_min_psia.toFixed(2)} psia`)}
+          ${dr('Source Pressure P₁', `${st.P1_psia.toFixed(2)} psia (${(st.P1_psia - ATM).toFixed(2)} psig)`)}
+          ${dr('Active Outlet P₂', `${st.P2_psia.toFixed(2)} psia (${(st.P2_psia - ATM).toFixed(2)} psig)`)}
+          ${dr('Min P₂ Threshold', `${st.P2_min_psia.toFixed(2)} psia`)}
           ${dr('Pipeline Length L', `${st.L_km.toFixed(2)} km = ${st.L_miles.toFixed(4)} miles`)}
           ${dr('Pipe Geometry', `${st.NB}" NB · OD ${st.OD.toFixed(3)}" · Wall ${st.Thickness.toFixed(3)}" · ID ${st.ID.toFixed(3)}"`)}
         </div>
         <div class="d-box"><h4>📐 Governing Master Equations (Excel Verified)</h4>
           ${dr('Flow Equation', 'Q = 0.00128089 · [(P₁²−P₂²)/L]^0.51 · ID^2.53')}
           ${dr('Calculated Flow Q', `${st.Q_MMSCFD.toFixed(4)} MMSCFD (${st.Q_scfh.toFixed(1)} scf/h)`)}
-          ${dr('Velocity Formula', 'V = (0.75 · Q_scfh) / (ID² · P2)')}
+          ${dr('Velocity Formula', 'V = (0.75 · Q_scfh) / (ID² · P₂)')}
           ${dr('Outlet Velocity V', `${st.V_fps.toFixed(1)} ft/sec = ${st.V_mps.toFixed(1)} m/sec`)}
           ${dr('Safety Threshold', `${st.V_limit} m/s (98.4 ft/sec)`)}
         </div>
+      </div>`;
+
+      // Engineering Sensitivity Insight Box
+      html += `<div class="d-box" style="margin-top:12px;background:#f8fbff;border-left:4px solid #2471a3;">
+        <h4>🧠 Engineering Operating Envelope &amp; Sensitivity Analysis</h4>
+        <ul style="margin:6px 0 0 18px;font-size:0.84em;line-height:1.65;color:#1c2833;">
+          <li><strong>Why Higher P<sub>2</sub> Fails:</strong> Increasing P<sub>2</sub> above the optimal point reduces the driving pressure differential (P₁² − P₂²), dropping capacity below the required ${st.Q_req} MMSCFD contract rate.</li>
+          <li><strong>Why Lower P<sub>2</sub> Risks Erosion:</strong> Decreasing P<sub>2</sub> further increases gas flow marginally, but gas density drops inversely with pressure—causing velocity V to spike sharply toward or above the ${st.V_limit} m/s erosion limit.</li>
+          <li><strong>Diameter Selection Impact:</strong> Larger pipe I.D. scales capacity by ID<sup>2.53</sup> and lowers velocity by 1/ID², preserving higher delivery pressure P<sub>2</sub> at the outlet.</li>
+        </ul>
       </div>`;
 
       // Segment Table in Report
@@ -3818,9 +4084,9 @@ function renderActiveTabCharts() {
       html += `</tbody></table></div>`;
 
       // Diameter Comparison Matrix in Report
-      html += `<div class="d-box" style="margin-top:12px;"><h4>📏 Diameter Sizing Matrix (At Active P2 = ${st.P2_psia.toFixed(1)} psia)</h4>
+      html += `<div class="d-box" style="margin-top:12px;"><h4>📏 Diameter Sizing Matrix (At Active P₂ = ${st.P2_psia.toFixed(1)} psia)</h4>
         <table class="excel-tbl"><thead><tr>
-          <th>NB</th><th>ID (in)</th><th>Flow (MMSCFD)</th><th>P2 at Target Q (psia)</th><th>Velocity (m/s)</th><th>Verdict</th>
+          <th>NB</th><th>ID (in)</th><th>Flow (MMSCFD)</th><th>P₂ at Target Q (psia)</th><th>Velocity (m/s)</th><th>Verdict</th>
         </tr></thead><tbody>`;
       diams.forEach(d => {
         html += `<tr class="${d.nb === st.NB ? 'active-sim-row' : ''}">
@@ -4286,6 +4552,89 @@ function renderActiveTabCharts() {
       display: inline-block;
       margin-left: 4px;
       box-shadow: 0 1px 4px rgba(39, 174, 96, 0.4);
+    }
+
+
+    /* ===== FULL-SCREEN RESULTS & PRO GRAPHS ===== */
+    #resultsCard.fullscreen-mode {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      z-index: 9999 !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      background: #f8fafc !important;
+      box-shadow: none !important;
+    }
+    #resultsCard.fullscreen-mode .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .fs-toggle-btn {
+      margin-left: auto;
+      margin-right: 10px;
+      padding: 5px 12px;
+      background: linear-gradient(135deg, #0f2d4a, #1a4a73);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.78em;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+      white-space: nowrap;
+      align-self: center;
+    }
+    .fs-toggle-btn:hover {
+      background: linear-gradient(135deg, #1a4a73, #2471a3);
+      transform: translateY(-1px);
+    }
+    .fs-toggle-btn.active-fs {
+      background: linear-gradient(135deg, #c0392b, #e74c3c);
+    }
+    .charts-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 14px;
+      padding: 12px;
+    }
+    .chart-box-pro {
+      background: #fff;
+      border: 1.5px solid #dbe5f0;
+      border-radius: 10px;
+      padding: 8px;
+      box-shadow: 0 2px 8px rgba(15, 45, 74, 0.05);
+    }
+    .rep-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .rep-kpi {
+      background: #fff;
+      border: 1.5px solid #cad8ea;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .rep-kpi .rk-lbl { font-size: 0.72em; font-weight: 800; color: #5d6d7e; text-transform: uppercase; }
+    .rep-kpi .rk-val { font-size: 1.35em; font-weight: 900; color: #0b2545; margin: 3px 0; }
+    .rep-kpi .rk-sub { font-size: 0.72em; color: #64748b; font-weight: 600; }
+    .prog-bar-bg {
+      width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; margin-top: 5px;
+    }
+    .prog-bar-fill {
+      height: 100%; border-radius: 5px; transition: width 0.3s;
     }
 
   </style></head><body>
