@@ -2574,9 +2574,9 @@
         results.push({ nb, pipe, D, Qmax: pt.Q_MMSCFD, P2p: activeSimState.P2_psia, P2psig: activeSimState.P2_psia - ATM, V: pt.V_mps, meetsFlow, meetsPres, meetsVel, isOpt, dP, nodes });
       });
       lastRes = results;
+      resizeAllCanvases();
       renderTable(inp, results);
       renderCompareCharts(inp, results);
-      resizeAllCanvases();
       renderPressureChart();
       renderFlowChart();
       renderSegmentChart();
