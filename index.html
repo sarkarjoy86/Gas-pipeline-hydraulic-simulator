@@ -1766,11 +1766,56 @@
             <div style="text-align:center;color:#bbb;padding:40px;font-size:.88em;">⏳ Run simulation to see comparison table...</div>
           </div>
         </div>
-        <div class="tpane" id="t3"><canvas id="fChart" height="380"></canvas></div>
-        <div class="tpane" id="t4"><canvas id="sChart" height="380"></canvas></div>
-        <div class="tpane" id="t6">
-          <div id="detailDiv" style="color:#bbb;text-align:center;padding:40px;">Run simulation to see detailed report
+        <!-- Tab 3: Pressure & Velocity Profile (Segment-by-Segment + Table) -->
+        <div class="tpane" id="t3">
+          <div style="padding:10px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:0.84em;font-weight:700;color:#1a4a73;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span>📈 Pressure Drop &amp; Velocity Growth Along Pipeline Distance (Segment-by-Segment)</span>
+            <span id="t3MetaLabel" style="color:#2471a3;font-size:0.9em;"></span>
           </div>
+          <div style="padding:12px;">
+            <canvas id="pChart" height="360" style="width:100%;height:360px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
+          </div>
+          <div style="padding:0 12px 14px;">
+            <div style="font-size:0.82em;font-weight:800;color:#0b2545;margin-bottom:6px;">📋 Segment-by-Segment Hydraulic Breakdown Table (10 Equal Segments)</div>
+            <div id="t3TableDiv" style="overflow-x:auto;border:1px solid #cad8ea;border-radius:8px;"></div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Flow & Pressure vs Diameter (+ Table) -->
+        <div class="tpane" id="t4">
+          <div style="padding:10px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:0.84em;font-weight:700;color:#1a4a73;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span>📉 Impact of Pipe Diameter Change on Flow Rate (Q), Outlet Pressure (P2) &amp; Velocity</span>
+            <span id="t4MetaLabel" style="color:#2471a3;font-size:0.9em;"></span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;">
+            <canvas id="fChart" height="340" style="width:100%;height:340px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
+            <canvas id="dPChart" height="340" style="width:100%;height:340px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
+          </div>
+          <div style="padding:0 12px 14px;">
+            <div style="font-size:0.82em;font-weight:800;color:#0b2545;margin-bottom:6px;">📋 Diameter Sensitivity Table (Click any row to switch Pipe Size)</div>
+            <div id="t4TableDiv" style="overflow-x:auto;border:1px solid #cad8ea;border-radius:8px;"></div>
+          </div>
+        </div>
+
+        <!-- Tab 5: Segment Profile & P2 Sweep Curves (+ Table) -->
+        <div class="tpane" id="t5">
+          <div style="padding:10px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:0.84em;font-weight:700;color:#1a4a73;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span>🗺️ Flow (Q) &amp; Gas Velocity (V) Curves Across Outlet Pressure (P2) Sweep</span>
+            <span id="t5MetaLabel" style="color:#2471a3;font-size:0.9em;"></span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;">
+            <canvas id="sChart" height="340" style="width:100%;height:340px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
+            <canvas id="vP2Chart" height="340" style="width:100%;height:340px;display:block;border:1px solid #e2e8f0;border-radius:8px;background:#fff;"></canvas>
+          </div>
+          <div style="padding:0 12px 14px;">
+            <div style="font-size:0.82em;font-weight:800;color:#0b2545;margin-bottom:6px;">📋 Segment Node &amp; Sweep Operating Summary Table</div>
+            <div id="t5TableDiv" style="overflow-x:auto;border:1px solid #cad8ea;border-radius:8px;"></div>
+          </div>
+        </div>
+
+        <!-- Tab 6: Comprehensive Engineering Report -->
+        <div class="tpane" id="t6">
+          <div id="detailDiv" style="padding:14px;"></div>
         </div>
       </div>
 
@@ -1916,6 +1961,7 @@
       updateCardsFromState();
       updateStatusBannerFromState();
       highlightActiveSweepRow();
+      renderActiveTabCharts();
     }
 
     function updateUIControlsFromState() {
@@ -2568,14 +2614,15 @@
 
     // ======================= CANVAS INITIALIZATION & CONTINUOUS LOOP =======================
     function resizeAllCanvases() {
-      ['vizCanvas', 'pChart', 'fChart', 'sChart'].forEach(id => {
+      ['vizCanvas', 'pChart', 'fChart', 'dPChart', 'sChart', 'vP2Chart'].forEach(id => {
         const c = document.getElementById(id);
         if (!c) return;
         const parentEl = c.parentElement;
         const parentW = parentEl ? parentEl.offsetWidth : 0;
         c.width = Math.max(320, (parentW > 60 ? parentW - 20 : 900));
-        c.height = 380;
-        c.style.height = '380px';
+        const hVal = (id === 'vizCanvas') ? 380 : (id === 'pChart' ? 360 : 340);
+        c.height = hVal;
+        c.style.height = hVal + 'px';
         c.style.display = 'block';
         c.style.width = '100%';
       });
@@ -3239,244 +3286,575 @@
       window.addEventListener('resize', resizeAllCanvases);
     })();
 
-function renderPressureChart() {
-      if (!lastRes || !lastInp) return;
-      const cv = document.getElementById('pChart'); if (!cv) return;
+function renderActiveTabCharts() {
+      const activePane = document.querySelector('.tpane.active');
+      const id = activePane ? activePane.id : 't1';
+      if (id === 't3') renderPressureChart();
+      else if (id === 't4') renderFlowChart();
+      else if (id === 't5') renderSegmentChart();
+      else if (id === 't6') renderDetail();
+    }
+
+    function getSegmentPoints(numSegs = 10) {
+      const P1 = activeSimState.P1_psia;
+      const P2 = activeSimState.P2_psia;
+      const L_km = activeSimState.L_km;
+      const L_mi = activeSimState.L_miles;
+      const ID = activeSimState.ID;
+      const Q_scfh = activeSimState.Q_scfh;
+      const V_lim = activeSimState.V_limit;
+      const pts = [];
+      let prevP = P1;
+      for (let i = 0; i <= numSegs; i++) {
+        const frac = i / numSegs;
+        const km = frac * L_km;
+        const mi = frac * L_mi;
+        const P_psia = Math.sqrt(Math.max(0, P1 * P1 - frac * (P1 * P1 - P2 * P2)));
+        const P_psig = P_psia - ATM;
+        const segDP = i === 0 ? 0 : Math.max(0, prevP - P_psia);
+        prevP = P_psia;
+        const V_fps = P_psia > 0 ? (0.75 * Q_scfh) / (ID * ID * P_psia) : 0;
+        const V_mps = V_fps / 3.28;
+        pts.push({ seg: i, frac, km, mi, P_psia, P_psig, segDP, V_fps, V_mps, safeV: V_mps <= V_lim, safeP: P_psia >= activeSimState.P2_min_psia });
+      }
+      return pts;
+    }
+
+    function renderPressureChart() {
+      const cv = document.getElementById('pChart');
+      if (!cv) return;
+      resizeAllCanvases();
       const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
-      const inp = lastInp, res = lastRes;
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-      const pad = { l: 65, r: 30, t: 40, b: 60 };
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const pts = getSegmentPoints(10);
+      const P1 = activeSimState.P1_psia;
+      const P2_min = activeSimState.P2_min_psia;
+      const V_lim = activeSimState.V_limit;
+
+      const meta = document.getElementById('t3MetaLabel');
+      if (meta) meta.textContent = `${activeSimState.NB}" NB (ID ${activeSimState.ID.toFixed(3)}") · P1=${P1.toFixed(1)} → P2=${activeSimState.P2_psia.toFixed(1)} psia · L=${activeSimState.L_km.toFixed(1)} km`;
+
+      const pad = { l: 68, r: 68, t: 44, b: 56 };
       const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
-      const maxP = inp.p1r * 1.1, pR = maxP;
-      // Grid
-      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+      const maxP = Math.max(P1 * 1.12, 100);
+      const maxV = Math.max(V_lim * 1.35, ...pts.map(p => p.V_mps * 1.15), 40);
+
+      // Grid lines
+      ctx.strokeStyle = '#eef2f6';
+      ctx.lineWidth = 1;
       for (let i = 0; i <= 5; i++) {
         const y = pad.t + cH - (i / 5) * cH;
         ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cW, y); ctx.stroke();
-        ctx.fillStyle = '#888'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'right';
-        ctx.fillText((i / 5 * maxP).toFixed(0), pad.l - 6, y + 4);
+        ctx.fillStyle = '#1a4a73'; ctx.font = 'bold 10px Segoe UI'; ctx.textAlign = 'right';
+        ctx.fillText((i / 5 * maxP).toFixed(0) + ' psia', pad.l - 8, y + 4);
+        ctx.fillStyle = '#c0392b'; ctx.textAlign = 'left';
+        ctx.fillText((i / 5 * maxV).toFixed(1) + ' m/s', pad.l + cW + 8, y + 4);
       }
-      // Threshold
-      const thY = pad.t + cH - (inp.thrr / maxP) * cH;
-      ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.moveTo(pad.l, thY); ctx.lineTo(pad.l + cW, thY); ctx.stroke();
+      for (let i = 0; i <= 10; i++) {
+        const x = pad.l + (i / 10) * cW;
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + cH); ctx.stroke();
+        ctx.fillStyle = '#5d6d7e'; ctx.font = '10px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(pts[i].km.toFixed(1) + ' km', x, pad.t + cH + 18);
+      }
+
+      // P2_min Threshold line
+      const thPY = pad.t + cH - (P2_min / maxP) * cH;
+      ctx.strokeStyle = 'rgba(231, 76, 60, 0.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, thPY); ctx.lineTo(pad.l + cW, thPY); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#e74c3c'; ctx.font = '10px Segoe UI'; ctx.textAlign = 'left';
-      ctx.fillText(`Min: ${inp.thrr} ${inp.punit}`, pad.l + 4, thY - 4);
-      // Lines
-      res.forEach((r, i) => {
-        const col = COLORS[i % COLORS.length];
-        const p2 = r.P2psig || 0;
-        const y0 = pad.t + cH - (inp.p1r / maxP) * cH;
-        const y1 = pad.t + cH - (p2 / maxP) * cH;
-        ctx.strokeStyle = col; ctx.lineWidth = r.isOpt ? 3 : 1.5;
-        ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + cW, y1); ctx.stroke();
-        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pad.l + cW, y1, r.isOpt ? 6 : 4, 0, PI * 2); ctx.fill();
-        ctx.font = `${r.isOpt ? 'bold ' : ' '}10px Segoe UI`; ctx.textAlign = 'left';
-        ctx.fillText(`${r.nb}"`, pad.l + cW + 4, y1 + 4);
+      ctx.fillStyle = '#c0392b'; ctx.font = 'bold 9.5px Segoe UI'; ctx.textAlign = 'left';
+      ctx.fillText(`Min P2 Threshold: ${P2_min.toFixed(1)} psia`, pad.l + 6, thPY - 5);
+
+      // Velocity Limit line (30 m/s)
+      const thVY = pad.t + cH - (V_lim / maxV) * cH;
+      ctx.strokeStyle = 'rgba(243, 156, 18, 0.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, thVY); ctx.lineTo(pad.l + cW, thVY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#d35400'; ctx.textAlign = 'right';
+      ctx.fillText(`Max Vel Limit: ${V_lim} m/s`, pad.l + cW - 6, thVY - 5);
+
+      // Area fill under Pressure curve
+      ctx.beginPath();
+      pts.forEach((pt, i) => {
+        const x = pad.l + pt.frac * cW;
+        const y = pad.t + cH - (pt.P_psia / maxP) * cH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
-      // Axes
-      ctx.fillStyle = '#555'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'center';
-      ctx.fillText(`Start (${inp.p1r} ${inp.punit})`, pad.l, pad.t + cH + 22);
-      ctx.fillText(`End (${inp.L_km_total.toFixed(1)} km)`, pad.l + cW, pad.t + cH + 22);
-      ctx.save(); ctx.translate(16, pad.t + cH / 2); ctx.rotate(-PI / 2);
-      ctx.fillText(`Pressure (${inp.punit})`, 0, 0); ctx.restore();
-      ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b2545'; ctx.textAlign = 'center';
-      ctx.fillText('Pressure Drop Profile by Pipe Diameter', pad.l + cW / 2, 22);
+      ctx.lineTo(pad.l + cW, pad.t + cH);
+      ctx.lineTo(pad.l, pad.t + cH);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + cH);
+      grad.addColorStop(0, 'rgba(36, 113, 163, 0.22)');
+      grad.addColorStop(1, 'rgba(36, 113, 163, 0.02)');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Pressure Curve
+      ctx.beginPath();
+      pts.forEach((pt, i) => {
+        const x = pad.l + pt.frac * cW;
+        const y = pad.t + cH - (pt.P_psia / maxP) * cH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#1a5276'; ctx.lineWidth = 3; ctx.stroke();
+
+      // Velocity Curve
+      ctx.beginPath();
+      pts.forEach((pt, i) => {
+        const x = pad.l + pt.frac * cW;
+        const y = pad.t + cH - (pt.V_mps / maxV) * cH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#e67e22'; ctx.lineWidth = 2.5; ctx.stroke();
+
+      // Points & Labels
+      pts.forEach((pt, i) => {
+        const x = pad.l + pt.frac * cW;
+        const yP = pad.t + cH - (pt.P_psia / maxP) * cH;
+        const yV = pad.t + cH - (pt.V_mps / maxV) * cH;
+
+        ctx.fillStyle = '#1a5276';
+        ctx.beginPath(); ctx.arc(x, yP, 4.5, 0, PI * 2); ctx.fill();
+        ctx.fillStyle = '#0b2545'; ctx.font = 'bold 9.5px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(pt.P_psia.toFixed(1), x, yP - 9);
+
+        ctx.fillStyle = pt.safeV ? '#e67e22' : '#e74c3c';
+        ctx.beginPath(); ctx.arc(x, yV, 4, 0, PI * 2); ctx.fill();
+        if (i === 0 || i === 5 || i === 10) {
+          ctx.fillStyle = pt.safeV ? '#b9770e' : '#c0392b';
+          ctx.fillText(pt.V_mps.toFixed(1) + ' m/s', x, yV + 14);
+        }
+      });
+
+      // Title & Legend
+      ctx.fillStyle = '#0b2545'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText(`Segment-by-Segment Pressure Drop & Velocity Growth — ${activeSimState.NB}" NB Pipe`, W / 2, 20);
+      ctx.fillStyle = '#555'; ctx.font = '10.5px Segoe UI';
+      ctx.fillText('Pipeline Distance (km) →   [ 🔵 Blue: Pressure (psia)  |  🟠 Orange: Gas Velocity (m/s) ]', W / 2, pad.t + cH + 40);
+
+      // Render 10-segment table below chart
+      const tDiv = document.getElementById('t3TableDiv');
+      if (tDiv) {
+        let html = `<table class="excel-tbl"><thead><tr>
+          <th>Segment</th><th>Distance (km)</th><th>Distance (miles)</th>
+          <th>Pressure (psia)</th><th>Pressure (psig)</th><th>Seg ΔP (psi)</th>
+          <th>Velocity (m/s)</th><th>Velocity (ft/sec)</th><th>Status</th>
+        </tr></thead><tbody>`;
+        pts.forEach(pt => {
+          const ok = pt.safeV && pt.safeP;
+          const st = !pt.safeV ? '<span class="badge-warn-pill">⚠️ High Vel</span>' : (!pt.safeP ? '<span class="badge-err-pill">Low Press</span>' : '<span class="badge-ok-pill">✓ Safe</span>');
+          html += `<tr class="${!pt.safeV ? 'vel-violation' : ''}">
+            <td style="font-weight:700;text-align:center;">${pt.seg === 0 ? 'Inlet (0)' : 'Seg ' + pt.seg}</td>
+            <td>${pt.km.toFixed(2)}</td><td>${pt.mi.toFixed(3)}</td>
+            <td style="font-weight:800;color:#1a5276;">${pt.P_psia.toFixed(2)}</td>
+            <td>${pt.P_psig.toFixed(2)}</td>
+            <td style="color:#d35400;">-${pt.segDP.toFixed(2)}</td>
+            <td style="font-weight:800;color:${pt.safeV ? '#1e8449' : '#c0392b'};">${pt.V_mps.toFixed(2)}</td>
+            <td>${pt.V_fps.toFixed(1)}</td>
+            <td style="text-align:center;">${st}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        tDiv.innerHTML = html;
+      }
+    }
+
+    function computeDiameterComparison() {
+      const P1 = activeSimState.P1_psia;
+      const P2 = activeSimState.P2_psia;
+      const L_mi = activeSimState.L_miles;
+      const Q_req = activeSimState.Q_req;
+      const V_lim = activeSimState.V_limit;
+      const P2_min = activeSimState.P2_min_psia;
+
+      return PIPES.filter(p => p.nb >= 2).map(p => {
+        const pt = calcExcelPoint(P1, P2, L_mi, p.id);
+        // Achievable P2 when delivering exact Q_req
+        const term = Math.pow(Q_req / (0.00128089 * Math.pow(p.id, 2.53)), 1 / 0.51);
+        const P2_sq_req = P1 * P1 - L_mi * term;
+        const P2_at_Qreq = P2_sq_req > 0 ? Math.sqrt(P2_sq_req) : 0;
+        const dP_at_Qreq = P2_at_Qreq > 0 ? P1 - P2_at_Qreq : P1;
+        const Q_req_scfh = (Q_req * 1e6) / 24;
+        const V_at_Qreq_mps = P2_at_Qreq > 0 ? ((0.75 * Q_req_scfh) / (p.id * p.id * P2_at_Qreq)) / 3.28 : 999;
+
+        const meetsFlow = pt.Q_MMSCFD >= Q_req;
+        const meetsVel = pt.V_mps <= V_lim;
+        const meetsPres = P2 >= P2_min;
+        const isOpt = meetsFlow && meetsVel && meetsPres;
+        return {
+          ...p, ...pt,
+          P2_at_Qreq, dP_at_Qreq, V_at_Qreq_mps,
+          meetsFlow, meetsVel, meetsPres, isOpt
+        };
+      });
     }
 
     function renderFlowChart() {
-      if (!lastRes || !lastInp) return;
-      const cv = document.getElementById('fChart'); if (!cv) return;
-      const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
-      const inp = lastInp, res = lastRes;
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-      const pad = { l: 65, r: 30, t: 40, b: 60 };
-      const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
-      const maxQ = Math.max(...res.map(r => r.Qmax)) * 1.15 || 1;
-      const n = res.length, bW = Math.min(55, cW / n * .6);
-      // Grid
-      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+      const fCv = document.getElementById('fChart');
+      const dCv = document.getElementById('dPChart');
+      if (!fCv || !dCv) return;
+      resizeAllCanvases();
+
+      const rows = computeDiameterComparison();
+      const Q_req = activeSimState.Q_req;
+      const P1 = activeSimState.P1_psia;
+      const P2_min = activeSimState.P2_min_psia;
+
+      const meta = document.getElementById('t4MetaLabel');
+      if (meta) meta.textContent = `Fixed: P1=${P1.toFixed(1)} psia · P2=${activeSimState.P2_psia.toFixed(1)} psia · L=${activeSimState.L_km.toFixed(1)} km · Target Q=${Q_req} MMSCFD`;
+
+      // --- Chart 2A: Flow Q vs Diameter ---
+      const W1 = fCv.width, H1 = fCv.height, ctx1 = fCv.getContext('2d');
+      ctx1.fillStyle = '#fff'; ctx1.fillRect(0, 0, W1, H1);
+      const pad = { l: 55, r: 20, t: 40, b: 50 };
+      const cW1 = W1 - pad.l - pad.r, cH1 = H1 - pad.t - pad.b;
+      const maxQ = Math.max(...rows.map(r => r.Q_MMSCFD), Q_req * 1.2, 10) * 1.1;
+
+      ctx1.strokeStyle = '#eef2f6'; ctx1.lineWidth = 1;
       for (let i = 0; i <= 5; i++) {
-        const y = pad.t + cH - (i / 5) * cH;
-        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cW, y); ctx.stroke();
-        ctx.fillStyle = '#888'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'right';
-        ctx.fillText((i / 5 * maxQ).toFixed(2), pad.l - 6, y + 4);
+        const y = pad.t + cH1 - (i / 5) * cH1;
+        ctx1.beginPath(); ctx1.moveTo(pad.l, y); ctx1.lineTo(pad.l + cW1, y); ctx1.stroke();
+        ctx1.fillStyle = '#64748b'; ctx1.font = '10px Segoe UI'; ctx1.textAlign = 'right';
+        ctx1.fillText((i / 5 * maxQ).toFixed(0), pad.l - 6, y + 4);
       }
-      // Required line
-      const reqY = pad.t + cH - (inp.qReq / maxQ) * cH;
-      ctx.strokeStyle = '#27ae60'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
-      ctx.beginPath(); ctx.moveTo(pad.l, reqY); ctx.lineTo(pad.l + cW, reqY); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#27ae60'; ctx.font = 'bold 10px Segoe UI'; ctx.textAlign = 'left';
-      ctx.fillText(`Required: ${inp.qReq} MMSCFD`, pad.l + 4, reqY - 4);
-      // Bars
-      res.forEach((r, i) => {
-        const x = pad.l + (i + .5) * (cW / n) - bW / 2;
-        const bH = (r.Qmax / maxQ) * cH;
-        const y = pad.t + cH - bH;
-        const col = r.isOpt ? '#27ae60' : COLORS[i % COLORS.length];
-        const bg = ctx.createLinearGradient(x, y, x, y + bH);
-        bg.addColorStop(0, col); bg.addColorStop(1, col + '88');
-        ctx.fillStyle = bg; rrect(ctx, x, y, bW, bH, 4); ctx.fill();
-        if (r.isOpt) { ctx.strokeStyle = '#1e8449'; ctx.lineWidth = 2; rrect(ctx, x, y, bW, bH, 4); ctx.stroke(); }
-        ctx.fillStyle = '#333'; ctx.font = 'bold 9px Segoe UI'; ctx.textAlign = 'center';
-        ctx.fillText(r.Qmax.toFixed(2), x + bW / 2, y - 4);
-        ctx.fillStyle = r.isOpt ? '#1e8449' : '#555'; ctx.font = `${r.isOpt ? 'bold ' : ' '}10px Segoe UI`;
-        ctx.fillText(`${r.nb}"`, x + bW / 2, pad.t + cH + 16);
-        if (r.isOpt) { ctx.fillStyle = '#27ae60'; ctx.font = 'bold 9px Segoe UI'; ctx.fillText('OPT', x + bW / 2, pad.t + cH + 28); }
+
+      const bW = Math.min(34, (cW1 / rows.length) * 0.65);
+      rows.forEach((r, i) => {
+        const cx = pad.l + (i + 0.5) * (cW1 / rows.length);
+        const bH = Math.min(cH1, (r.Q_MMSCFD / maxQ) * cH1);
+        const isCurrent = r.nb === activeSimState.NB;
+        ctx1.fillStyle = isCurrent ? '#2471a3' : (r.isOpt ? '#27ae60' : (r.meetsFlow ? '#f39c12' : '#cbd5e1'));
+        ctx1.fillRect(cx - bW / 2, pad.t + cH1 - bH, bW, bH);
+        if (isCurrent) {
+          ctx1.strokeStyle = '#0b2545'; ctx1.lineWidth = 2;
+          ctx1.strokeRect(cx - bW / 2, pad.t + cH1 - bH, bW, bH);
+        }
+        ctx1.fillStyle = '#1e293b'; ctx1.font = 'bold 9px Segoe UI'; ctx1.textAlign = 'center';
+        ctx1.fillText(r.nb + '"', cx, pad.t + cH1 + 15);
+        if (bH > 14) {
+          ctx1.fillStyle = '#334155'; ctx1.font = '8.5px Segoe UI';
+          ctx1.fillText(r.Q_MMSCFD.toFixed(1), cx, pad.t + cH1 - bH - 5);
+        }
       });
-      ctx.fillStyle = '#555'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'center';
-      ctx.fillText('Pipe Size (NB inches)', pad.l + cW / 2, pad.t + cH + 42);
-      ctx.save(); ctx.translate(16, pad.t + cH / 2); ctx.rotate(-PI / 2); ctx.fillText('Flow Rate (MMSCFD)', 0, 0); ctx.restore();
-      ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b2545'; ctx.textAlign = 'center';
-      ctx.fillText('Achievable Flow Rate vs Pipe Diameter', pad.l + cW / 2, 22);
+
+      const qY = pad.t + cH1 - (Q_req / maxQ) * cH1;
+      ctx1.strokeStyle = '#e74c3c'; ctx1.lineWidth = 2; ctx1.setLineDash([5, 4]);
+      ctx1.beginPath(); ctx1.moveTo(pad.l, qY); ctx1.lineTo(pad.l + cW1, qY); ctx1.stroke();
+      ctx1.setLineDash([]);
+      ctx1.fillStyle = '#c0392b'; ctx1.font = 'bold 9.5px Segoe UI'; ctx1.textAlign = 'left';
+      ctx1.fillText(`Target Q = ${Q_req} MMSCFD`, pad.l + 6, qY - 5);
+
+      ctx1.fillStyle = '#0b2545'; ctx1.font = 'bold 11.5px Segoe UI'; ctx1.textAlign = 'center';
+      ctx1.fillText('Max Flow Q (MMSCFD) vs Pipe Diameter', W1 / 2, 22);
+
+      // --- Chart 2B: Outlet Pressure P2 (at Target Q_req) vs Diameter ---
+      const W2 = dCv.width, H2 = dCv.height, ctx2 = dCv.getContext('2d');
+      ctx2.fillStyle = '#fff'; ctx2.fillRect(0, 0, W2, H2);
+      const cW2 = W2 - pad.l - pad.r, cH2 = H2 - pad.t - pad.b;
+      const maxP = P1 * 1.1;
+
+      ctx2.strokeStyle = '#eef2f6'; ctx2.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = pad.t + cH2 - (i / 5) * cH2;
+        ctx2.beginPath(); ctx2.moveTo(pad.l, y); ctx2.lineTo(pad.l + cW2, y); ctx2.stroke();
+        ctx2.fillStyle = '#64748b'; ctx2.font = '10px Segoe UI'; ctx2.textAlign = 'right';
+        ctx2.fillText((i / 5 * maxP).toFixed(0), pad.l - 6, y + 4);
+      }
+
+      // P2_min line
+      const minPY = pad.t + cH2 - (P2_min / maxP) * cH2;
+      ctx2.strokeStyle = '#e74c3c'; ctx2.lineWidth = 1.5; ctx2.setLineDash([5, 4]);
+      ctx2.beginPath(); ctx2.moveTo(pad.l, minPY); ctx2.lineTo(pad.l + cW2, minPY); ctx2.stroke();
+      ctx2.setLineDash([]);
+      ctx2.fillStyle = '#c0392b'; ctx2.font = 'bold 9.5px Segoe UI'; ctx2.textAlign = 'left';
+      ctx2.fillText(`Min P2 = ${P2_min} psia`, pad.l + 6, minPY - 5);
+
+      // Line of Achievable P2 at Target Q
+      ctx2.beginPath();
+      rows.forEach((r, i) => {
+        const cx = pad.l + (i + 0.5) * (cW2 / rows.length);
+        const y = pad.t + cH2 - (r.P2_at_Qreq / maxP) * cH2;
+        if (i === 0) ctx2.moveTo(cx, y); else ctx2.lineTo(cx, y);
+      });
+      ctx2.strokeStyle = '#16a085'; ctx2.lineWidth = 2.5; ctx2.stroke();
+
+      rows.forEach((r, i) => {
+        const cx = pad.l + (i + 0.5) * (cW2 / rows.length);
+        const y = pad.t + cH2 - (r.P2_at_Qreq / maxP) * cH2;
+        const isCurrent = r.nb === activeSimState.NB;
+        ctx2.fillStyle = r.P2_at_Qreq >= P2_min ? (isCurrent ? '#0b2545' : '#16a085') : '#e74c3c';
+        ctx2.beginPath(); ctx2.arc(cx, y, isCurrent ? 6 : 4, 0, PI * 2); ctx2.fill();
+        ctx2.fillStyle = '#1e293b'; ctx2.font = 'bold 9px Segoe UI'; ctx2.textAlign = 'center';
+        ctx2.fillText(r.nb + '"', cx, pad.t + cH2 + 15);
+        ctx2.fillStyle = r.P2_at_Qreq > 0 ? '#117864' : '#c0392b';
+        ctx2.font = '8.5px Segoe UI';
+        ctx2.fillText(r.P2_at_Qreq > 0 ? r.P2_at_Qreq.toFixed(0) : 'Choked', cx, y - 8);
+      });
+
+      ctx2.fillStyle = '#0b2545'; ctx2.font = 'bold 11.5px Segoe UI'; ctx2.textAlign = 'center';
+      ctx2.fillText(`Outlet Pressure P2 (psia) for Target Q = ${Q_req} MMSCFD`, W2 / 2, 22);
+
+      // Render Diameter Sensitivity Table below
+      const tDiv = document.getElementById('t4TableDiv');
+      if (tDiv) {
+        let html = `<table class="excel-tbl"><thead><tr>
+          <th>NB (in)</th><th>O.D. (in)</th><th>Wall (in)</th><th>I.D. (in)</th>
+          <th>Flow at Active P2 (MMSCFD)</th><th>Flow (scm/hr)</th>
+          <th>P2 at Target Q (psia)</th><th>ΔP at Target Q (psi)</th>
+          <th>Vel at Active P2 (m/s)</th><th>Status</th>
+        </tr></thead><tbody>`;
+        rows.forEach(r => {
+          const isCur = r.nb === activeSimState.NB;
+          const st = r.isOpt ? '<span class="badge-opt-pill">✓ Viable</span>' : (!r.meetsVel ? '<span class="badge-warn-pill">⚠️ High Vel</span>' : '<span class="badge-err-pill">Flow Low</span>');
+          html += `<tr class="${isCur ? 'active-sim-row' : ''}" onclick="selectPipeSize(${r.nb})" title="Click to switch active pipe to ${r.nb}&quot;">
+            <td style="font-weight:800;">${r.nb}" ${isCur ? '👁️' : ''}</td>
+            <td>${r.od.toFixed(3)}</td><td>${r.w.toFixed(3)}</td><td style="font-weight:700;">${r.id.toFixed(3)}</td>
+            <td style="font-weight:800;color:${r.meetsFlow ? '#1e8449' : '#c0392b'};">${r.Q_MMSCFD.toFixed(4)}</td>
+            <td>${Math.round(r.Q_scmh).toLocaleString()}</td>
+            <td style="font-weight:700;color:${r.P2_at_Qreq >= P2_min ? '#117864' : '#c0392b'};">${r.P2_at_Qreq > 0 ? r.P2_at_Qreq.toFixed(2) : 'Choked (<0)'}</td>
+            <td>${r.dP_at_Qreq.toFixed(1)}</td>
+            <td style="font-weight:700;color:${r.meetsVel ? '#1e8449' : '#d35400'};">${r.V_mps.toFixed(1)}</td>
+            <td style="text-align:center;">${st}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        tDiv.innerHTML = html;
+      }
     }
 
     function renderSegmentChart() {
-      if (!lastRes || !lastInp) return;
-      const cv = document.getElementById('sChart'); if (!cv) return;
-      const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
-      const inp = lastInp, res = lastRes;
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-      const opt = res.find(r => r.isOpt) || res.reduce((a, b) => a.Qmax > b.Qmax ? a : b);
-      const nodes = opt.nodes || [];
-      if (nodes.length < 2) { ctx.fillStyle = '#aaa'; ctx.font = '13px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText('Add segments and run simulation', W / 2, H / 2); return; }
-      const pad = { l: 65, r: 30, t: 40, b: 70 };
-      const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
-      const pressures = nodes.map(n => n.P_psig || 0);
-      const maxP = Math.max(inp.p1r * 1.1, 1);
-      // Build x points (proportional to pipe length)
-      const xPoints = []; let cumX = 0;
-      const totalKm = nodes.filter(n => n.type === 'pipe').reduce((s, n) => s + (n.L_km || 0), 0) || 1;
-      nodes.forEach((n, i) => {
-        const frac = n.type === 'pipe' ? (n.L_km || 0) / totalKm * .9 : .05;
-        xPoints.push({ x: pad.l + cumX * cW, node: n, p: n.P_psig || 0 });
-        cumX += frac;
-      });
-      // Grid
-      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+      const sCv = document.getElementById('sChart');
+      const vCv = document.getElementById('vP2Chart');
+      if (!sCv || !vCv) return;
+      resizeAllCanvases();
+
+      const rows = [...p2SweepRows].sort((a, b) => a.p2 - b.p2);
+      if (rows.length < 2) return;
+
+      const meta = document.getElementById('t5MetaLabel');
+      if (meta) meta.textContent = `${activeSimState.NB}" NB · P2 Sweep (${rows[0].p2.toFixed(0)} → ${rows[rows.length-1].p2.toFixed(0)} psia)`;
+
+      const pad = { l: 55, r: 22, t: 40, b: 48 };
+      const minP2 = rows[0].p2, maxP2 = rows[rows.length - 1].p2;
+      const pSpan = Math.max(1, maxP2 - minP2);
+
+      // --- Chart 4: Q vs P2 ---
+      const W1 = sCv.width, H1 = sCv.height, ctx1 = sCv.getContext('2d');
+      ctx1.fillStyle = '#fff'; ctx1.fillRect(0, 0, W1, H1);
+      const cW1 = W1 - pad.l - pad.r, cH1 = H1 - pad.t - pad.b;
+      const maxQ = Math.max(...rows.map(r => r.Q_MMSCFD), activeSimState.Q_req * 1.15) * 1.08;
+
+      ctx1.strokeStyle = '#eef2f6'; ctx1.lineWidth = 1;
       for (let i = 0; i <= 5; i++) {
-        const y = pad.t + cH - (i / 5) * cH;
-        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cW, y); ctx.stroke();
-        ctx.fillStyle = '#888'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'right';
-        ctx.fillText((i / 5 * maxP).toFixed(0), pad.l - 6, y + 4);
+        const y = pad.t + cH1 - (i / 5) * cH1;
+        ctx1.beginPath(); ctx1.moveTo(pad.l, y); ctx1.lineTo(pad.l + cW1, y); ctx1.stroke();
+        ctx1.fillStyle = '#64748b'; ctx1.font = '10px Segoe UI'; ctx1.textAlign = 'right';
+        ctx1.fillText((i / 5 * maxQ).toFixed(1), pad.l - 6, y + 4);
       }
-      // Threshold
-      const thY = pad.t + cH - (inp.thrr / maxP) * cH;
-      ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.moveTo(pad.l, thY); ctx.lineTo(pad.l + cW, thY); ctx.stroke();
-      ctx.setLineDash([]);
-      // Pressure profile line
-      ctx.beginPath();
-      xPoints.forEach((pt, i) => {
-        const y = pad.t + cH - (pt.p / maxP) * cH;
-        if (i === 0) ctx.moveTo(pt.x, y); else ctx.lineTo(pt.x, y);
+
+      const qY = pad.t + cH1 - (activeSimState.Q_req / maxQ) * cH1;
+      ctx1.strokeStyle = '#e74c3c'; ctx1.lineWidth = 1.5; ctx1.setLineDash([5, 4]);
+      ctx1.beginPath(); ctx1.moveTo(pad.l, qY); ctx1.lineTo(pad.l + cW1, qY); ctx1.stroke();
+      ctx1.setLineDash([]);
+      ctx1.fillStyle = '#c0392b'; ctx1.font = 'bold 9.5px Segoe UI'; ctx1.textAlign = 'left';
+      ctx1.fillText(`Target Q = ${activeSimState.Q_req} MMSCFD`, pad.l + 6, qY - 5);
+
+      ctx1.beginPath();
+      rows.forEach((r, i) => {
+        const x = pad.l + ((r.p2 - minP2) / pSpan) * cW1;
+        const y = pad.t + cH1 - (r.Q_MMSCFD / maxQ) * cH1;
+        if (i === 0) ctx1.moveTo(x, y); else ctx1.lineTo(x, y);
       });
-      ctx.strokeStyle = '#2471a3'; ctx.lineWidth = 2.5; ctx.stroke();
-      // Fill area
-      ctx.beginPath();
-      xPoints.forEach((pt, i) => { const y = pad.t + cH - (pt.p / maxP) * cH; if (i === 0) ctx.moveTo(pt.x, y); else ctx.lineTo(pt.x, y); });
-      ctx.lineTo(xPoints[xPoints.length - 1].x, pad.t + cH); ctx.lineTo(xPoints[0].x, pad.t + cH); ctx.closePath();
-      const ag = ctx.createLinearGradient(0, pad.t, 0, pad.t + cH);
-      ag.addColorStop(0, 'rgba(36,113,163,.25)'); ag.addColorStop(1, 'rgba(36,113,163,.03)');
-      ctx.fillStyle = ag; ctx.fill();
-      // Node dots and labels
-      xPoints.forEach((pt, i) => {
-        const y = pad.t + cH - (pt.p / maxP) * cH;
-        const col = pt.node.type === 'compressor' ? '#f39c12' : pt.node.type === 'valve' ? '#9b59b6' : pt.node.type === 'source' ? '#e74c3c' : '#2471a3';
-        ctx.beginPath(); ctx.arc(pt.x, y, 6, 0, PI * 2); ctx.fillStyle = col; ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = '#444'; ctx.font = '9px Segoe UI'; ctx.textAlign = 'center';
-        ctx.fillText(pt.node.label, pt.x, pad.t + cH + 16 + ((i % 2) * 12));
-        ctx.fillStyle = '#2471a3'; ctx.font = 'bold 9px Segoe UI';
-        ctx.fillText(`${pt.p.toFixed(1)}`, pt.x, y - 10);
+      ctx1.strokeStyle = '#2471a3'; ctx1.lineWidth = 3; ctx1.stroke();
+
+      // Highlight Optimal & Active points
+      if (activeOptimalPoint) {
+        const ox = pad.l + ((activeOptimalPoint.p2 - minP2) / pSpan) * cW1;
+        const oy = pad.t + cH1 - (activeOptimalPoint.Q_MMSCFD / maxQ) * cH1;
+        ctx1.fillStyle = '#f1c40f'; ctx1.beginPath(); ctx1.arc(ox, oy, 7, 0, PI * 2); ctx1.fill();
+        ctx1.strokeStyle = '#7d6608'; ctx1.lineWidth = 2; ctx1.stroke();
+        ctx1.fillStyle = '#7d6608'; ctx1.font = 'bold 9.5px Segoe UI'; ctx1.textAlign = 'center';
+        ctx1.fillText(`⭐ Opt (${activeOptimalPoint.p2.toFixed(0)} psia)`, ox, oy - 11);
+      }
+      const ax = pad.l + ((activeSimState.P2_psia - minP2) / pSpan) * cW1;
+      const ay = pad.t + cH1 - (activeSimState.Q_MMSCFD / maxQ) * cH1;
+      ctx1.fillStyle = '#27ae60'; ctx1.beginPath(); ctx1.arc(ax, ay, 5.5, 0, PI * 2); ctx1.fill();
+
+      ctx1.fillStyle = '#475569'; ctx1.font = '10px Segoe UI'; ctx1.textAlign = 'center';
+      ctx1.fillText(`Outlet Pressure P2 (${minP2.toFixed(0)} → ${maxP2.toFixed(0)} psia)`, W1 / 2, pad.t + cH1 + 26);
+      ctx1.fillStyle = '#0b2545'; ctx1.font = 'bold 11.5px Segoe UI';
+      ctx1.fillText('Flow Rate (MMSCFD) vs Outlet Pressure (P2)', W1 / 2, 22);
+
+      // --- Chart 5: Velocity V vs P2 ---
+      const W2 = vCv.width, H2 = vCv.height, ctx2 = vCv.getContext('2d');
+      ctx2.fillStyle = '#fff'; ctx2.fillRect(0, 0, W2, H2);
+      const cW2 = W2 - pad.l - pad.r, cH2 = H2 - pad.t - pad.b;
+      const maxV = Math.max(...rows.map(r => r.V_mps), activeSimState.V_limit * 1.3) * 1.08;
+
+      ctx2.strokeStyle = '#eef2f6'; ctx2.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = pad.t + cH2 - (i / 5) * cH2;
+        ctx2.beginPath(); ctx2.moveTo(pad.l, y); ctx2.lineTo(pad.l + cW2, y); ctx2.stroke();
+        ctx2.fillStyle = '#64748b'; ctx2.font = '10px Segoe UI'; ctx2.textAlign = 'right';
+        ctx2.fillText((i / 5 * maxV).toFixed(0), pad.l - 6, y + 4);
+      }
+
+      const vY = pad.t + cH2 - (activeSimState.V_limit / maxV) * cH2;
+      ctx2.fillStyle = 'rgba(231, 76, 60, 0.08)';
+      ctx2.fillRect(pad.l, pad.t, cW2, Math.max(0, vY - pad.t));
+      ctx2.strokeStyle = '#e74c3c'; ctx2.lineWidth = 2; ctx2.setLineDash([5, 4]);
+      ctx2.beginPath(); ctx2.moveTo(pad.l, vY); ctx2.lineTo(pad.l + cW2, vY); ctx2.stroke();
+      ctx2.setLineDash([]);
+      ctx2.fillStyle = '#c0392b'; ctx2.font = 'bold 9.5px Segoe UI'; ctx2.textAlign = 'right';
+      ctx2.fillText(`Max Velocity = ${activeSimState.V_limit} m/s (Danger Zone Above)`, pad.l + cW2 - 6, vY - 5);
+
+      ctx2.beginPath();
+      rows.forEach((r, i) => {
+        const x = pad.l + ((r.p2 - minP2) / pSpan) * cW2;
+        const y = pad.t + cH2 - (r.V_mps / maxV) * cH2;
+        if (i === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
       });
-      ctx.fillStyle = '#555'; ctx.font = '11px Segoe UI'; ctx.textAlign = 'center';
-      ctx.fillText('Pipeline Nodes →', pad.l + cW / 2, pad.t + cH + 55);
-      ctx.save(); ctx.translate(16, pad.t + cH / 2); ctx.rotate(-PI / 2); ctx.fillText(`Pressure (${inp.punit})`, 0, 0); ctx.restore();
-      ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b2545'; ctx.textAlign = 'center';
-      ctx.fillText(`Pressure Profile Along Pipeline — ${opt.nb}" NB Pipe`, pad.l + cW / 2, 22);
+      ctx2.strokeStyle = '#d35400'; ctx2.lineWidth = 3; ctx2.stroke();
+
+      const vax = pad.l + ((activeSimState.P2_psia - minP2) / pSpan) * cW2;
+      const vay = pad.t + cH2 - (activeSimState.V_mps / maxV) * cH2;
+      ctx2.fillStyle = activeSimState.meetsVel ? '#27ae60' : '#e74c3c';
+      ctx2.beginPath(); ctx2.arc(vax, vay, 6, 0, PI * 2); ctx2.fill();
+
+      ctx2.fillStyle = '#475569'; ctx2.font = '10px Segoe UI'; ctx2.textAlign = 'center';
+      ctx2.fillText(`Outlet Pressure P2 (${minP2.toFixed(0)} → ${maxP2.toFixed(0)} psia)`, W2 / 2, pad.t + cH2 + 26);
+      ctx2.fillStyle = '#0b2545'; ctx2.font = 'bold 11.5px Segoe UI';
+      ctx2.fillText('Gas Velocity (m/s) vs Outlet Pressure (P2)', W2 / 2, 22);
+
+      // Summary Table below
+      const tDiv = document.getElementById('t5TableDiv');
+      if (tDiv) {
+        const pts = getSegmentPoints(4); // Inlet, 25%, 50%, 75%, Outlet
+        let html = `<table class="excel-tbl"><thead><tr>
+          <th>Pipeline Milestone</th><th>Distance (km)</th><th>Pressure (psia)</th>
+          <th>Flow Q (MMSCFD)</th><th>Velocity (m/s)</th><th>Velocity (ft/sec)</th><th>Safety Status</th>
+        </tr></thead><tbody>`;
+        const names = ['Inlet / Supply Source (0%)', 'Quarter Point (25%)', 'Midpoint (50%)', 'Three-Quarter Point (75%)', 'Delivery / Outlet (100%)'];
+        pts.forEach((pt, idx) => {
+          html += `<tr>
+            <td style="font-weight:700;text-align:left;">${names[idx]}</td>
+            <td>${pt.km.toFixed(2)} km</td>
+            <td style="font-weight:800;color:#1a5276;">${pt.P_psia.toFixed(2)}</td>
+            <td style="font-weight:700;">${activeSimState.Q_MMSCFD.toFixed(4)}</td>
+            <td style="font-weight:800;color:${pt.safeV ? '#1e8449' : '#c0392b'};">${pt.V_mps.toFixed(2)}</td>
+            <td>${pt.V_fps.toFixed(1)}</td>
+            <td style="text-align:center;">${pt.safeV && pt.safeP ? '<span class="badge-ok-pill">✓ Safe</span>' : '<span class="badge-warn-pill">⚠️ Alert</span>'}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        tDiv.innerHTML = html;
+      }
     }
 
-    // ======================= DETAIL =======================
-    function renderDetail(inp, res) {
-      const opt = res.find(r => r.isOpt);
-      const best = opt || res.reduce((a, b) => a.Qmax > b.Qmax ? a : b);
+    function renderDetail() {
+      const div = document.getElementById('detailDiv');
+      if (!div) return;
+      const st = activeSimState;
+      const segs = getSegmentPoints(10);
+      const diams = computeDiameterComparison();
+
       let html = '';
-      if (opt) {
+      if (st.isOptimal) {
         html += `<div class="rec ok">
-      <h3>✅ Recommended: ${opt.nb}" NB Pipe (Schedule 40 / Standard)</h3>
-      <ul>
-        <li>Internal Diameter: <strong>${opt.D.toFixed(3)}"</strong> · OD: ${opt.pipe.od.toFixed(3)}" · Wall: ${opt.pipe.w.toFixed(3)}"</li>
-        <li>Max Achievable Flow: <strong>${opt.Qmax.toFixed(4)} MMSCFD</strong> = ${(opt.Qmax * SCFD_TO_SCMH).toFixed(0)} scm/hr</li>
-        <li>Gas Velocity: <strong>${opt.V.toFixed(2)} m/s</strong> (Limit: ${inp.Vlim} m/s)</li>
-        <li>Outlet Pressure: <strong>${opt.P2psig !== null ? opt.P2psig.toFixed(2) : '—'} ${inp.punit}</strong> (Threshold: ${inp.thrr} ${inp.punit})</li>
-        <li>Total Pressure Drop: <strong>${opt.dP.toFixed(2)} psi</strong> over ${inp.L_km_total.toFixed(2)} km</li>
-      </ul>
-    </div>`;
+          <h3>✅ Optimal Hydraulic Operating Point Verified — ${st.NB}" NB Pipe (I.D. ${st.ID.toFixed(3)}")</h3>
+          <ul>
+            <li><strong>Optimal Outlet Pressure ($P_2^*$):</strong> <strong>${st.P2_psia.toFixed(2)} psia</strong> (${(st.P2_psia - ATM).toFixed(2)} psig) — highest downstream delivery pressure satisfying target flow &amp; velocity limit.</li>
+            <li><strong>Achieved Gas Flow Rate ($Q$):</strong> <strong>${st.Q_MMSCFD.toFixed(4)} MMSCFD</strong> = <strong>${Math.round(st.Q_scfh).toLocaleString()} scf/h</strong> = <strong>${Math.round(st.Q_scmh).toLocaleString()} scm/h</strong> (Target: ${st.Q_req} MMSCFD ✓).</li>
+            <li><strong>Gas Velocity ($V$):</strong> <strong>${st.V_mps.toFixed(2)} m/s</strong> (<strong>${st.V_fps.toFixed(1)} ft/sec</strong>) — safely below ${st.V_limit} m/s (98.4 ft/s) erosion threshold ✓.</li>
+            <li><strong>Total Pressure Drop ($\Delta P$):</strong> <strong>${st.deltaP.toFixed(2)} psi</strong> across <strong>${st.L_km.toFixed(2)} km</strong> (${st.L_miles.toFixed(4)} miles).</li>
+          </ul>
+        </div>`;
       } else {
         html += `<div class="rec warn">
-      <h3>⚠️ No single pipe meets all criteria simultaneously</h3>
-      <ul>
-        <li>Best available: ${best.nb}" with max flow ${best.Qmax.toFixed(3)} MMSCFD</li>
-        <li>Try: (1) Increase source pressure P1 · (2) Add a compressor station · (3) Run parallel pipe · (4) Use larger diameter</li>
-      </ul>
-    </div>`;
+          <h3>⚠️ Current Operating Point Notice — ${st.NB}" NB Pipe at P2 = ${st.P2_psia.toFixed(1)} psia</h3>
+          <ul>
+            <li>Flow: <strong>${st.Q_MMSCFD.toFixed(4)} MMSCFD</strong> (Required: ${st.Q_req} MMSCFD) · Velocity: <strong>${st.V_mps.toFixed(2)} m/s</strong> (Limit: ${st.V_limit} m/s) · P2: <strong>${st.P2_psia.toFixed(1)} psia</strong> (Min: ${st.P2_min_psia} psia).</li>
+            <li>Use <strong>⚡ Auto-Find Optimal I.D. &amp; P2</strong> in the sidebar or click the yellow ⭐ OPTIMAL row in the P2 Sweep Table.</li>
+          </ul>
+        </div>`;
       }
+
       html += `<div class="d-grid">
-    <div class="d-box"><h4>📥 Input Summary</h4>
-      ${dr('Equation', eqMode === 'a' ? 'Panhandle A' : eqMode === 'b' ? 'Panhandle B' : 'General')}
-      ${dr('P1 (Source)', `${inp.p1r} ${inp.punit} = ${inp.P1.toFixed(2)} psia`)}
-      ${dr('P2 Threshold', `${inp.thrr} ${inp.punit} = ${inp.Pthr.toFixed(2)} psia`)}
-      ${dr('Required Flow', `${inp.qReq} MMSCFD = ${(inp.qReq * SCFD_TO_SCMH).toFixed(0)} scm/hr`)}
-      ${dr('Total Length', `${inp.L_km_total.toFixed(2)} km = ${inp.L_mi_total.toFixed(3)} miles`)}
-      ${dr('Segments', segments.length + ' segments (pipe/compressor/valve)')}
-    </div>
-    <div class="d-box"><h4>🧪 Gas Properties</h4>
-      ${dr('Specific Gravity G', parseFloat(document.getElementById('sr_g').value))}
-      ${dr('Efficiency E', parseFloat(document.getElementById('sr_e').value))}
-      ${dr('Compressibility Z', parseFloat(document.getElementById('sr_z').value))}
-      ${dr('Temperature', `${inp.Tc}°C = ${inp.TR.toFixed(1)} °R`)}
-      ${dr('Friction Factor f', parseFloat(document.getElementById('sr_f').value).toFixed(4))}
-      ${dr('Velocity Limit', `${inp.Vlim} m/s`)}
-    </div>
-  </div>`;
-      if (opt) {
-        const nodes = opt.nodes || [];
-        if (nodes.length > 2) {
-          html += `<div class="d-box" style="margin-top:12px;"><h4>🗺️ Segment Pressure Profile</h4>
-        <table class="rt"><thead><tr><th>Node</th><th>Type</th><th>Pressure (${inp.punit})</th><th>Detail</th></tr></thead><tbody>`;
-          nodes.forEach(n => {
-            const col = n.type === 'compressor' ? 'color:#a04000' : n.type === 'delivery' && n.P < inp.Pthr ? 'color:#c0392b' : '';
-            html += `<tr><td>${n.label}</td><td>${n.type}</td>
-          <td style="font-weight:700;${col}">${n.P_psig.toFixed(2)}</td>
-          <td>${n.type === 'pipe' ? `L=${n.L_km?.toFixed(1)} km, ΔP=${n.dP?.toFixed(2) || '?'} psi`
-                : n.type === 'compressor' ? `Ratio ×${n.ratio?.toFixed(2)}`
-                  : n.type === 'valve' ? `ΔP ${n.dp?.toFixed(1) || '?'} psi` : '—'}</td>
+        <div class="d-box"><h4>📥 Project Design Parameters</h4>
+          ${dr('Source Pressure P1', `${st.P1_psia.toFixed(2)} psia (${(st.P1_psia - ATM).toFixed(2)} psig)`)}
+          ${dr('Active Outlet P2', `${st.P2_psia.toFixed(2)} psia (${(st.P2_psia - ATM).toFixed(2)} psig)`)}
+          ${dr('Min P2 Threshold', `${st.P2_min_psia.toFixed(2)} psia`)}
+          ${dr('Pipeline Length L', `${st.L_km.toFixed(2)} km = ${st.L_miles.toFixed(4)} miles`)}
+          ${dr('Pipe Geometry', `${st.NB}" NB · OD ${st.OD.toFixed(3)}" · Wall ${st.Thickness.toFixed(3)}" · ID ${st.ID.toFixed(3)}"`)}
+        </div>
+        <div class="d-box"><h4>📐 Governing Master Equations (Excel Verified)</h4>
+          ${dr('Flow Equation', 'Q = 0.00128089 · [(P₁²−P₂²)/L]^0.51 · ID^2.53')}
+          ${dr('Calculated Flow Q', `${st.Q_MMSCFD.toFixed(4)} MMSCFD (${st.Q_scfh.toFixed(1)} scf/h)`)}
+          ${dr('Velocity Formula', 'V = (0.75 · Q_scfh) / (ID² · P2)')}
+          ${dr('Outlet Velocity V', `${st.V_fps.toFixed(1)} ft/sec = ${st.V_mps.toFixed(1)} m/sec`)}
+          ${dr('Safety Threshold', `${st.V_limit} m/s (98.4 ft/sec)`)}
+        </div>
+      </div>`;
+
+      // Segment Table in Report
+      html += `<div class="d-box" style="margin-top:12px;"><h4>🗺️ Segment-by-Segment Hydraulic Profile (${st.NB}" NB Pipe)</h4>
+        <table class="excel-tbl"><thead><tr>
+          <th>Segment</th><th>Distance (km)</th><th>Pressure (psia)</th><th>Seg ΔP (psi)</th><th>Velocity (m/s)</th><th>Velocity (ft/s)</th><th>Status</th>
+        </tr></thead><tbody>`;
+      segs.forEach(pt => {
+        html += `<tr>
+          <td style="text-align:center;font-weight:700;">${pt.seg === 0 ? 'Inlet (0)' : 'Seg ' + pt.seg}</td>
+          <td>${pt.km.toFixed(2)}</td>
+          <td style="font-weight:800;">${pt.P_psia.toFixed(2)}</td>
+          <td>-${pt.segDP.toFixed(2)}</td>
+          <td style="font-weight:700;color:${pt.safeV ? '#1e8449' : '#c0392b'};">${pt.V_mps.toFixed(2)}</td>
+          <td>${pt.V_fps.toFixed(1)}</td>
+          <td style="text-align:center;">${pt.safeV && pt.safeP ? '✓ Safe' : '⚠️ Alert'}</td>
         </tr>`;
-          });
-          html += '</tbody></table></div>';
-        }
-      }
-      document.getElementById('detailDiv').innerHTML = html;
+      });
+      html += `</tbody></table></div>`;
+
+      // Diameter Comparison Matrix in Report
+      html += `<div class="d-box" style="margin-top:12px;"><h4>📏 Diameter Sizing Matrix (At Active P2 = ${st.P2_psia.toFixed(1)} psia)</h4>
+        <table class="excel-tbl"><thead><tr>
+          <th>NB</th><th>ID (in)</th><th>Flow (MMSCFD)</th><th>P2 at Target Q (psia)</th><th>Velocity (m/s)</th><th>Verdict</th>
+        </tr></thead><tbody>`;
+      diams.forEach(d => {
+        html += `<tr class="${d.nb === st.NB ? 'active-sim-row' : ''}">
+          <td style="font-weight:800;">${d.nb}"</td>
+          <td>${d.id.toFixed(3)}</td>
+          <td style="font-weight:700;">${d.Q_MMSCFD.toFixed(4)}</td>
+          <td>${d.P2_at_Qreq > 0 ? d.P2_at_Qreq.toFixed(2) : 'Choked'}</td>
+          <td>${d.V_mps.toFixed(1)}</td>
+          <td style="text-align:center;">${d.isOpt ? '✅ Suitable' : (!d.meetsVel ? '⚠️ High Vel' : '❌ Flow Low')}</td>
+        </tr>`;
+      });
+      html += `</tbody></table></div>`;
+
+      div.innerHTML = html;
     }
+
     function dr(k, v) { return `<div class="d-row"><span class="dk">${k}</span><span class="dv">${v}</span></div>`; }
 
-    // ======================= TABS =======================
     function showT(id, btn) {
       document.querySelectorAll('.tpane').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
-      btn.classList.add('active');
+      const pane = document.getElementById(id);
+      if (pane) pane.classList.add('active');
+      if (btn) btn.classList.add('active');
       resizeAllCanvases();
       if (id === 't1') renderP2SweepTable();
+      if (id === 't2') _doSim();
       if (id === 't3') renderPressureChart();
       if (id === 't4') renderFlowChart();
       if (id === 't5') renderSegmentChart();
+      if (id === 't6') renderDetail();
     }
 
-    // ======================= PRESET CASE STUDIES (FROM EXCEL) =======================
+// ======================= PRESET CASE STUDIES =======================
     // ======================= PROJECT SAVE/LOAD =======================
     function getProjectData() {
       return {
