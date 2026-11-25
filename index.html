@@ -2554,12 +2554,26 @@
     function _doSim() {
       const inp = getInputs();
       lastInp = inp;
-      const sorted = [...selNbs].sort((a, b) => a - b);
+      // Dynamic window: 3 sizes smaller + selected size + 3 sizes larger
+      let centerIdx = PIPES.findIndex(p => p.nb === activeSimState.NB);
+      if (centerIdx === -1) {
+        // Custom ID: find closest pipe index
+        centerIdx = PIPES.reduce((bestIdx, p, idx) =>
+          Math.abs(p.id - activeSimState.ID) < Math.abs(PIPES[bestIdx].id - activeSimState.ID) ? idx : bestIdx, 0);
+      }
+      let startIdx = Math.max(0, centerIdx - 3);
+      let endIdx = Math.min(PIPES.length, centerIdx + 4);
+      // Adjust window if near edges so we always show up to 7 sizes when possible
+      if (endIdx - startIdx < 7) {
+        if (startIdx === 0) endIdx = Math.min(PIPES.length, 7);
+        else if (endIdx === PIPES.length) startIdx = Math.max(0, PIPES.length - 7);
+      }
+      const comparePipes = PIPES.slice(startIdx, endIdx);
       const results = [];
-      sorted.forEach(nb => {
-        const pipe = PIPES.find(p => p.nb === nb);
-        if (!pipe) return;
-        const D = pipe.id;
+      comparePipes.forEach(pipe => {
+        const nb = pipe.nb;
+        const isCurrentSelected = (nb === activeSimState.NB);
+        const D = isCurrentSelected ? activeSimState.ID : pipe.id;
         const pt = calcExcelPoint(activeSimState.P1_psia, activeSimState.P2_psia, activeSimState.L_miles, D);
         const meetsFlow = pt.Q_MMSCFD >= activeSimState.Q_req;
         const meetsPres = activeSimState.P2_psia >= activeSimState.P2_min_psia;
