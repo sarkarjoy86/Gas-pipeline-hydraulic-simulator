@@ -1671,14 +1671,14 @@
         </div>
         <div class="acc-body hidden">
           <div class="eq-tabs">
-            <div class="eq-t active" onclick="setEq('excel_master',this)">Excel Master (Panhandle B)</div>
+            <div class="eq-t active" onclick="setEq('excel_master',this)">Panhandle B (Modified)</div>
             <div class="eq-t" onclick="setEq('a',this)">Panhandle A</div>
             <div class="eq-t" onclick="setEq('b',this)">Panhandle B (Full)</div>
             <div class="eq-t" onclick="setEq('g',this)">General</div>
           </div>
           <div class="eq-box" id="eqBox" style="font-size:0.75em;">
             <div><span class="ek">Q</span> = 0.00128089 × [(P₁²−P₂²)/L]^<span class="ev">0.51</span> × ID^<span class="ev">2.53</span></div>
-            <div class="en">▶ Verified Excel Master Mode — joy sarkar hydraulic calculation</div>
+            <div class="en">▶ Panhandle B (Modified) — Pre-calibrated Gas Constants (MMSCFD)</div>
           </div>
           <div class="srow">
             <div class="sl-top"><label>Specific Gravity G</label><span class="sl-val" id="sv_g">0.60</span></div>
@@ -2632,7 +2632,7 @@
       const box = document.getElementById('eqBox');
       if (box) {
         if (mode === 'excel_master') {
-          box.innerHTML = '<div><span class="ek">Q</span> = 0.00128089 × [(P₁²−P₂²)/L]^<span class="ev">0.51</span> × ID^<span class="ev">2.53</span></div><div class="en">▶ Verified Excel Master Mode — Joy Sarkar hydraulic calculation</div>';
+          box.innerHTML = '<div><span class="ek">Q</span> = 0.00128089 × [(P₁²−P₂²)/L]^<span class="ev">0.51</span> × ID^<span class="ev">2.53</span></div><div class="en">▶ Panhandle B (Modified) — Pre-calibrated Gas Constants (MMSCFD)</div>';
         } else if (mode === 'a') {
           box.innerHTML = '<div><span class="ek">Q</span> = 38.77·(Tb/Pb)·E·f<sup>-0.5</sup> × [(P₁²−P₂²)/(G·L·T·Z)]^0.5 × D^2.5</div><div class="en">▶ Panhandle A — Theoretical</div>';
         } else if (mode === 'b') {
@@ -4294,7 +4294,7 @@
           ${dr('Pipeline Length L', `${st.L_km.toFixed(2)} km = ${st.L_miles.toFixed(4)} miles`)}
           ${dr('Pipe Geometry', `${st.NB}" NB · OD ${st.OD.toFixed(3)}" · Wall ${st.Thickness.toFixed(3)}" · ID ${st.ID.toFixed(3)}"`)}
         </div>
-        <div class="d-box"><h4>📐 Governing Master Equations (Excel Verified)</h4>
+        <div class="d-box"><h4>📐 Governing Equations — Panhandle B (Modified)</h4>
           ${dr('Flow Equation', 'Q = 0.00128089 · [(P₁²−P₂²)/L]^0.51 · ID^2.53')}
           ${dr('Calculated Flow Q', `${st.Q_MMSCFD.toFixed(4)} MMSCFD (${st.Q_scfh.toFixed(1)} scf/h)`)}
           ${dr('Velocity Formula', 'V = (0.75 · Q_scfh) / (ID² · P₂)')}
