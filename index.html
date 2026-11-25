@@ -2989,23 +2989,25 @@
       // 5. Specs Banner on Top
       drawSpecsBanner(ctx, ML, ML + pipeW, pipeY - pipeH / 2 - 24);
 
-      // 6. Pulsing High Velocity Warning Badge above Pipe
+      // 6. Pulsing High Velocity Warning Badge above Specs Banner (Dynamic width, zero overlap)
       if (isHighVel && activeSimState.Q_MMSCFD > 0) {
-        const pulse = 0.8 + 0.2 * Math.sin(animT * 6);
-        const badgeW = 260, badgeH = 22;
+        const pulse = 0.85 + 0.15 * Math.sin(animT * 6);
+        const warnText = `⚠️ HIGH VELOCITY (${activeSimState.V_mps.toFixed(1)} m/s > ${activeSimState.V_limit} m/s) — EROSION RISK`;
+        ctx.font = 'bold 10.5px Segoe UI';
+        const twWarn = ctx.measureText(warnText).width;
+        const badgeW = twWarn + 28, badgeH = 24;
         const badgeX = ML + pipeW / 2 - badgeW / 2;
-        const badgeY = pipeY - pipeH / 2 - 48;
+        const badgeY = Math.max(12, pipeY - pipeH / 2 - 68);
         ctx.fillStyle = `rgba(231, 76, 60, ${pulse})`;
-        rrect(ctx, badgeX, badgeY, badgeW, badgeH, 5);
+        rrect(ctx, badgeX, badgeY, badgeW, badgeH, 6);
         ctx.fill();
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 1.5;
-        rrect(ctx, badgeX, badgeY, badgeW, badgeH, 5);
+        rrect(ctx, badgeX, badgeY, badgeW, badgeH, 6);
         ctx.stroke();
         ctx.fillStyle = '#fff';
-        ctx.font = 'bold 10px Segoe UI';
         ctx.textAlign = 'center';
-        ctx.fillText(`⚠️ HIGH VELOCITY (${activeSimState.V_mps.toFixed(1)} m/s > ${activeSimState.V_limit} m/s) — EROSION RISK`, badgeX + badgeW / 2, badgeY + 15);
+        ctx.fillText(warnText, badgeX + badgeW / 2, badgeY + 16);
       }
 
       // 7. Interactive Hover Inspection HUD
