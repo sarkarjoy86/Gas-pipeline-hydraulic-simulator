@@ -2829,9 +2829,10 @@
         if (!c) return;
         const parentEl = c.parentElement;
         const parentW = parentEl ? parentEl.offsetWidth : 0;
-        c.width = Math.max(320, (parentW > 60 ? parentW - 20 : 900));
+        const targetW = Math.max(320, (parentW > 60 ? parentW - 20 : 900));
+        if (c.width !== targetW) c.width = targetW;
         const hVal = (id === 'vizCanvas') ? 380 : (id === 'pChart' || id === 'dpDistChart' ? 360 : (id === 'velDiamChart' ? 300 : (id === 'cmpFlowChart' || id === 'cmpVelChart' ? 330 : 340)));
-        c.height = hVal;
+        if (c.height !== hVal) c.height = hVal;
         c.style.height = hVal + 'px';
         c.style.display = 'block';
         c.style.width = '100%';
