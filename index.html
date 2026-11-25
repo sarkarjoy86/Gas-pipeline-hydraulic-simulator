@@ -3518,6 +3518,82 @@
       }
     });
 
+    
+    // ======================= SMART COLLISION-FREE CHART LABEL ENGINE =======================
+    function drawChartPill(ctx, text, x, y, opts = {}) {
+      const font = opts.font || 'bold 9.5px Segoe UI';
+      const padX = opts.padX !== undefined ? opts.padX : 5;
+      const padY = opts.padY !== undefined ? opts.padY : 3;
+      const bg = opts.bg || 'rgba(255, 255, 255, 0.94)';
+      const border = opts.border || null;
+      const color = opts.color || '#0b2545';
+      const align = opts.align || 'center';
+
+      ctx.save();
+      ctx.font = font;
+      const tw = ctx.measureText(text).width;
+      const bw = tw + padX * 2;
+      const bh = 14 + padY;
+      let bx = x - bw / 2;
+      if (align === 'left') bx = x;
+      else if (align === 'right') bx = x - bw;
+      const by = y - bh / 2;
+
+      ctx.fillStyle = bg;
+      rrect(ctx, bx, by, bw, bh, 4);
+      ctx.fill();
+      if (border) {
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 1;
+        rrect(ctx, bx, by, bw, bh, 4);
+        ctx.stroke();
+      }
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + bw / 2, y + 0.5);
+      ctx.restore();
+      return { x: bx, y: by, w: bw, h: bh };
+    }
+
+    function boxesOverlap(a, b, margin = 3) {
+      return !(a.x + a.w + margin < b.x || b.x + b.w + margin < a.x || a.y + a.h + margin < b.y || b.y + b.h + margin < a.y);
+    }
+
+    function placeSmartLabel(ctx, text, x, y, placedBoxes, bounds, candidates, opts = {}) {
+      ctx.save();
+      ctx.font = opts.font || 'bold 9.5px Segoe UI';
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 10, bh = 16;
+      ctx.restore();
+
+      let chosen = null;
+      for (let i = 0; i < candidates.length; i++) {
+        const [dx, dy] = candidates[i];
+        let cx = x + dx, cy = y + dy;
+        // Clamp horizontally inside plot bounds so it never overlaps Y-axis labels
+        if (cx - bw / 2 < bounds.left + 2) cx = bounds.left + bw / 2 + 2;
+        if (cx + bw / 2 > bounds.right - 2) cx = bounds.right - bw / 2 - 2;
+        if (cy - bh / 2 < bounds.top + 2) cy = bounds.top + bh / 2 + 2;
+        if (cy + bh / 2 > bounds.bottom - 2) cy = bounds.bottom - bh / 2 - 2;
+
+        const box = { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
+        const hit = placedBoxes.some(b => boxesOverlap(box, b, 3));
+        if (!hit) {
+          chosen = { cx, cy, box };
+          break;
+        }
+      }
+      if (!chosen) {
+        const [dx, dy] = candidates[0];
+        let cx = Math.max(bounds.left + bw / 2 + 2, Math.min(bounds.right - bw / 2 - 2, x + dx));
+        let cy = Math.max(bounds.top + bh / 2 + 2, Math.min(bounds.bottom - bh / 2 - 2, y + dy));
+        chosen = { cx, cy, box: { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh } };
+      }
+      placedBoxes.push(chosen.box);
+      drawChartPill(ctx, text, chosen.cx, chosen.cy, opts);
+    }
+
     function renderActiveTabCharts() {
       const activePane = document.querySelector('.tpane.active');
       const id = activePane ? activePane.id : 't1';
@@ -3569,10 +3645,12 @@
       const meta = document.getElementById('t3MetaLabel');
       if (meta) meta.textContent = `${activeSimState.NB}" NB (ID ${activeSimState.ID.toFixed(3)}") · P1=${P1.toFixed(1)} → P2=${activeSimState.P2_psia.toFixed(1)} psia · L=${activeSimState.L_km.toFixed(1)} km`;
 
-      const pad = { l: 68, r: 68, t: 44, b: 56 };
+      const pad = { l: 74, r: 74, t: 48, b: 60 };
       const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
-      const maxP = Math.max(P1 * 1.12, 100);
-      const maxV = Math.max(V_lim * 1.35, ...pts.map(p => p.V_mps * 1.15), 40);
+      const maxP = Math.max(P1 * 1.14, 100);
+      const maxV = Math.max(V_lim * 1.35, ...pts.map(p => p.V_mps * 1.18), 40);
+      const bounds = { left: pad.l, right: pad.l + cW, top: pad.t, bottom: pad.t + cH };
+      const placedBoxes = [];
 
       // Grid lines
       ctx.strokeStyle = '#eef2f6';
@@ -3581,9 +3659,9 @@
         const y = pad.t + cH - (i / 5) * cH;
         ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cW, y); ctx.stroke();
         ctx.fillStyle = '#1a4a73'; ctx.font = 'bold 10px Segoe UI'; ctx.textAlign = 'right';
-        ctx.fillText((i / 5 * maxP).toFixed(0) + ' psia', pad.l - 8, y + 4);
+        ctx.fillText((i / 5 * maxP).toFixed(0) + ' psia', pad.l - 10, y + 4);
         ctx.fillStyle = '#c0392b'; ctx.textAlign = 'left';
-        ctx.fillText((i / 5 * maxV).toFixed(1) + ' m/s', pad.l + cW + 8, y + 4);
+        ctx.fillText((i / 5 * maxV).toFixed(1) + ' m/s', pad.l + cW + 10, y + 4);
       }
       for (let i = 0; i <= 10; i++) {
         const x = pad.l + (i / 10) * cW;
@@ -3592,22 +3670,6 @@
         ctx.fillStyle = '#5d6d7e'; ctx.font = '10px Segoe UI'; ctx.textAlign = 'center';
         ctx.fillText(pts[i].km.toFixed(1) + ' km', x, pad.t + cH + 18);
       }
-
-      // P2_min Threshold line
-      const thPY = pad.t + cH - (P2_min / maxP) * cH;
-      ctx.strokeStyle = 'rgba(231, 76, 60, 0.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
-      ctx.beginPath(); ctx.moveTo(pad.l, thPY); ctx.lineTo(pad.l + cW, thPY); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#c0392b'; ctx.font = 'bold 9.5px Segoe UI'; ctx.textAlign = 'left';
-      ctx.fillText(`Min P2 Threshold: ${P2_min.toFixed(1)} psia`, pad.l + 6, thPY - 5);
-
-      // Velocity Limit line (30 m/s)
-      const thVY = pad.t + cH - (V_lim / maxV) * cH;
-      ctx.strokeStyle = 'rgba(243, 156, 18, 0.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(pad.l, thVY); ctx.lineTo(pad.l + cW, thVY); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#d35400'; ctx.textAlign = 'right';
-      ctx.fillText(`Max Vel Limit: ${V_lim} m/s`, pad.l + cW - 6, thVY - 5);
 
       // Area fill under Pressure curve
       ctx.beginPath();
@@ -3620,10 +3682,22 @@
       ctx.lineTo(pad.l, pad.t + cH);
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + cH);
-      grad.addColorStop(0, 'rgba(36, 113, 163, 0.22)');
+      grad.addColorStop(0, 'rgba(36, 113, 163, 0.20)');
       grad.addColorStop(1, 'rgba(36, 113, 163, 0.02)');
       ctx.fillStyle = grad;
       ctx.fill();
+
+      // P2_min Threshold line
+      const thPY = pad.t + cH - (P2_min / maxP) * cH;
+      ctx.strokeStyle = 'rgba(231, 76, 60, 0.75)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, thPY); ctx.lineTo(pad.l + cW, thPY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Velocity Limit line (30 m/s)
+      const thVY = pad.t + cH - (V_lim / maxV) * cH;
+      ctx.strokeStyle = 'rgba(243, 156, 18, 0.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, thVY); ctx.lineTo(pad.l + cW, thVY); ctx.stroke();
+      ctx.setLineDash([]);
 
       // Pressure Curve
       ctx.beginPath();
@@ -3643,7 +3717,18 @@
       });
       ctx.strokeStyle = '#e67e22'; ctx.lineWidth = 2.5; ctx.stroke();
 
-      // Points & Labels
+      // Draw Threshold pills in clear locations (with crisp white background)
+      const pMinBox = drawChartPill(ctx, `Min P2: ${P2_min.toFixed(1)} psia`, pad.l + cW * 0.5, thPY, {
+        color: '#c0392b', border: 'rgba(231,76,60,0.5)', bg: 'rgba(255,255,255,0.95)', font: 'bold 9px Segoe UI'
+      });
+      placedBoxes.push(pMinBox);
+
+      const vLimBox = drawChartPill(ctx, `Max Vel Limit: ${V_lim} m/s`, pad.l + cW - 8, thVY - 12, {
+        color: '#d35400', border: 'rgba(243,156,18,0.55)', bg: 'rgba(255,255,255,0.95)', align: 'right', font: 'bold 9px Segoe UI'
+      });
+      placedBoxes.push(vLimBox);
+
+      // Smart non-overlapping dots & labels
       pts.forEach((pt, i) => {
         const x = pad.l + pt.frac * cW;
         const yP = pad.t + cH - (pt.P_psia / maxP) * cH;
@@ -3651,24 +3736,31 @@
 
         ctx.fillStyle = '#1a5276';
         ctx.beginPath(); ctx.arc(x, yP, 4.5, 0, PI * 2); ctx.fill();
-        ctx.fillStyle = '#0b2545'; ctx.font = 'bold 9.5px Segoe UI'; ctx.textAlign = 'center';
-        ctx.fillText(pt.P_psia.toFixed(1), x, yP - 9);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+
+        // Pressure label prefers above curve, flips below if colliding
+        const pCandidates = (yP < yV) ? [[0, -15], [0, 17], [22, -12], [-22, -12]] : [[0, 17], [0, -15], [22, 14], [-22, 14]];
+        placeSmartLabel(ctx, pt.P_psia.toFixed(1), x, yP, placedBoxes, bounds, pCandidates, {
+          color: '#0b2545', bg: 'rgba(255,255,255,0.9)', border: 'rgba(26,82,118,0.2)', font: 'bold 9px Segoe UI'
+        });
 
         ctx.fillStyle = pt.safeV ? '#e67e22' : '#e74c3c';
-        ctx.beginPath(); ctx.arc(x, yV, 4, 0, PI * 2); ctx.fill();
-        if (i === 0 || i === 5 || i === 10) {
-          ctx.fillStyle = pt.safeV ? '#b9770e' : '#c0392b';
-          ctx.fillText(pt.V_mps.toFixed(1) + ' m/s', x, yV + 14);
+        ctx.beginPath(); ctx.arc(x, yV, 4.2, 0, PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+
+        if (i === 0 || i === 3 || i === 5 || i === 8 || i === 10) {
+          const vCandidates = (yV > yP) ? [[0, 16], [0, -15], [24, 14], [-24, 14]] : [[0, -15], [0, 16], [24, -14], [-24, -14]];
+          placeSmartLabel(ctx, pt.V_mps.toFixed(1) + ' m/s', x, yV, placedBoxes, bounds, vCandidates, {
+            color: pt.safeV ? '#b9770e' : '#c0392b', bg: 'rgba(255,255,255,0.92)', border: 'rgba(230,126,34,0.3)', font: 'bold 9px Segoe UI'
+          });
         }
       });
 
-      // Title & Legend
       ctx.fillStyle = '#0b2545'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
       ctx.fillText(`Segment-by-Segment Pressure Drop & Velocity Growth — ${activeSimState.NB}" NB Pipe`, W / 2, 20);
       ctx.fillStyle = '#555'; ctx.font = '10.5px Segoe UI';
-      ctx.fillText('Pipeline Distance (km) →   [ 🔵 Blue: Pressure (psia)  |  🟠 Orange: Gas Velocity (m/s) ]', W / 2, pad.t + cH + 40);
+      ctx.fillText('Pipeline Distance (km) →   [ 🔵 Blue: Pressure (psia)  |  🟠 Orange: Gas Velocity (m/s) ]', W / 2, pad.t + cH + 42);
 
-      
       // --- Chart 1B: Segment-by-Segment ΔP & Pressure Gradient (psi/km) ---
       const dpCv = document.getElementById('dpDistChart');
       if (dpCv) {
@@ -3977,12 +4069,19 @@
         ctx1.fillText((i / 5 * maxQ).toFixed(1), pad.l - 6, y + 4);
       }
 
+      // X-axis ticks for P2
+      for (let t = 0; t <= 4; t++) {
+        const pTick = minP2 + (t / 4) * pSpan;
+        const tx = pad.l + (t / 4) * cW1;
+        ctx1.strokeStyle = '#f1f5f9'; ctx1.beginPath(); ctx1.moveTo(tx, pad.t); ctx1.lineTo(tx, pad.t + cH1); ctx1.stroke();
+        ctx1.fillStyle = '#64748b'; ctx1.font = '9.5px Segoe UI'; ctx1.textAlign = 'center';
+        ctx1.fillText(pTick.toFixed(0) + ' psia', tx, pad.t + cH1 + 14);
+      }
+
       const qY = pad.t + cH1 - (activeSimState.Q_req / maxQ) * cH1;
       ctx1.strokeStyle = '#e74c3c'; ctx1.lineWidth = 1.5; ctx1.setLineDash([5, 4]);
       ctx1.beginPath(); ctx1.moveTo(pad.l, qY); ctx1.lineTo(pad.l + cW1, qY); ctx1.stroke();
       ctx1.setLineDash([]);
-      ctx1.fillStyle = '#c0392b'; ctx1.font = 'bold 9.5px Segoe UI'; ctx1.textAlign = 'left';
-      ctx1.fillText(`Target Q = ${activeSimState.Q_req} MMSCFD`, pad.l + 6, qY - 5);
 
       ctx1.beginPath();
       rows.forEach((r, i) => {
@@ -3991,6 +4090,11 @@
         if (i === 0) ctx1.moveTo(x, y); else ctx1.lineTo(x, y);
       });
       ctx1.strokeStyle = '#2471a3'; ctx1.lineWidth = 3; ctx1.stroke();
+
+      // Target Q Pill placed cleanly on right where curve drops low
+      drawChartPill(ctx1, `Target Q = ${activeSimState.Q_req} MMSCFD`, pad.l + cW1 - 6, qY - 11, {
+        color: '#c0392b', border: 'rgba(231,76,60,0.5)', bg: 'rgba(255,255,255,0.95)', align: 'right', font: 'bold 9.5px Segoe UI'
+      });
 
       // Highlight Optimal & Active points
       if (activeOptimalPoint) {
@@ -4006,7 +4110,7 @@
       ctx1.fillStyle = '#27ae60'; ctx1.beginPath(); ctx1.arc(ax, ay, 5.5, 0, PI * 2); ctx1.fill();
 
       ctx1.fillStyle = '#475569'; ctx1.font = '10px Segoe UI'; ctx1.textAlign = 'center';
-      ctx1.fillText(`Outlet Pressure P2 (${minP2.toFixed(0)} → ${maxP2.toFixed(0)} psia)`, W1 / 2, pad.t + cH1 + 26);
+      ctx1.fillText(`Outlet Pressure P2 (${minP2.toFixed(0)} → ${maxP2.toFixed(0)} psia)`, W1 / 2, pad.t + cH1 + 34);
       ctx1.fillStyle = '#0b2545'; ctx1.font = 'bold 11.5px Segoe UI';
       ctx1.fillText('Flow Rate (MMSCFD) vs Outlet Pressure (P2)', W1 / 2, 22);
 
@@ -4024,14 +4128,23 @@
         ctx2.fillText((i / 5 * maxV).toFixed(0), pad.l - 6, y + 4);
       }
 
+      for (let t = 0; t <= 4; t++) {
+        const pTick = minP2 + (t / 4) * pSpan;
+        const tx = pad.l + (t / 4) * cW2;
+        ctx2.strokeStyle = '#f1f5f9'; ctx2.beginPath(); ctx2.moveTo(tx, pad.t); ctx2.lineTo(tx, pad.t + cH2); ctx2.stroke();
+        ctx2.fillStyle = '#64748b'; ctx2.font = '9.5px Segoe UI'; ctx2.textAlign = 'center';
+        ctx2.fillText(pTick.toFixed(0) + ' psia', tx, pad.t + cH2 + 14);
+      }
+
       const vY = pad.t + cH2 - (activeSimState.V_limit / maxV) * cH2;
       ctx2.fillStyle = 'rgba(231, 76, 60, 0.08)';
       ctx2.fillRect(pad.l, pad.t, cW2, Math.max(0, vY - pad.t));
       ctx2.strokeStyle = '#e74c3c'; ctx2.lineWidth = 2; ctx2.setLineDash([5, 4]);
       ctx2.beginPath(); ctx2.moveTo(pad.l, vY); ctx2.lineTo(pad.l + cW2, vY); ctx2.stroke();
       ctx2.setLineDash([]);
-      ctx2.fillStyle = '#c0392b'; ctx2.font = 'bold 9.5px Segoe UI'; ctx2.textAlign = 'right';
-      ctx2.fillText(`Max Velocity = ${activeSimState.V_limit} m/s (Danger Zone Above)`, pad.l + cW2 - 6, vY - 5);
+      drawChartPill(ctx2, `Max Velocity = ${activeSimState.V_limit} m/s (Danger Zone Above)`, pad.l + cW2 - 6, vY - 12, {
+        color: '#c0392b', border: 'rgba(231,76,60,0.45)', bg: 'rgba(255,255,255,0.94)', align: 'right', font: 'bold 9px Segoe UI'
+      });
 
       ctx2.beginPath();
       rows.forEach((r, i) => {
@@ -4047,7 +4160,7 @@
       ctx2.beginPath(); ctx2.arc(vax, vay, 6, 0, PI * 2); ctx2.fill();
 
       ctx2.fillStyle = '#475569'; ctx2.font = '10px Segoe UI'; ctx2.textAlign = 'center';
-      ctx2.fillText(`Outlet Pressure P2 (${minP2.toFixed(0)} → ${maxP2.toFixed(0)} psia)`, W2 / 2, pad.t + cH2 + 26);
+      ctx2.fillText(`Outlet Pressure P2 (${minP2.toFixed(0)} → ${maxP2.toFixed(0)} psia)`, W2 / 2, pad.t + cH2 + 34);
       ctx2.fillStyle = '#0b2545'; ctx2.font = 'bold 11.5px Segoe UI';
       ctx2.fillText('Gas Velocity (m/s) vs Outlet Pressure (P2)', W2 / 2, 22);
 
