@@ -4670,7 +4670,7 @@
         .drow { display: flex; justify-content: space-between; padding: 1.5px 0; font-size: 8.5px; }
         .charts-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
         .chart-card { border: 1px solid #cbd5e1; border-radius: 5px; padding: 4px; background: #fff; text-align: center; }
-        .chart-card img { width: 100%; height: 195px; object-fit: contain; display: block; margin: 0 auto; }
+        .chart-card img { width: 100%; height: 168px; object-fit: contain; display: block; margin: 0 auto; }
         .tables-row { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 8px; }
         table { width: 100%; border-collapse: collapse; font-size: 8px; }
         th { background: #0b2545; color: #fff; padding: 3.5px 4px; font-weight: 700; text-align: center; }
@@ -4724,6 +4724,15 @@
           <div class="sec-lbl">📏 Diameter Sizing Matrix (At P₂ = ${st.P2_psia.toFixed(1)} psia)</div>
           <table><thead><tr><th>NB</th><th>ID (in)</th><th>Flow</th><th>P₂@Req</th><th>Vel</th><th>Verdict</th></tr></thead><tbody>${diamRowsHtml}</tbody></table>
         </div>
+      </div>
+
+      <div style="margin-top:6px;padding:5px 9px;background:#f8fbff;border:1px solid #d5e2f0;border-left:3.5px solid #2471a3;border-radius:5px;font-size:8px;line-height:1.35;">
+        <div style="font-size:8.5px;font-weight:800;color:#1a4a73;text-transform:uppercase;margin-bottom:2px;">🧠 Engineering Operating Envelope &amp; Sensitivity Analysis</div>
+        <ul style="margin:0 0 0 14px;padding:0;">
+          <li><b>Why Higher P₂ Fails:</b> Increasing P₂ above the optimal point reduces the driving pressure differential (P₁² − P₂²), dropping capacity below the required ${st.Q_req} MMSCFD contract rate.</li>
+          <li><b>Why Lower P₂ Risks Erosion:</b> Decreasing P₂ further increases gas flow marginally, but gas density drops inversely with pressure—causing velocity V to spike sharply toward or above the ${st.V_limit} m/s erosion limit.</li>
+          <li><b>Diameter Selection Impact:</b> Larger pipe I.D. scales capacity by ID<sup>2.53</sup> and lowers velocity by 1/ID², preserving higher delivery pressure P₂ at the outlet.</li>
+        </ul>
       </div>
 
       <div class="ftr">
