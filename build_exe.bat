@@ -1,39 +1,36 @@
 @echo off
-title Build Standalone Windows EXE
+title Build Windows Installer
+cd /d "%~dp0"
 echo ==============================================================
-echo        GAS PIPELINE SIMULATOR PRO - EXE BUILDER
+echo    GAS PIPELINE SIMULATOR PRO - WINDOWS INSTALLER BUILDER
 echo ==============================================================
 echo.
-echo This script will package the simulation software into a standalone .exe file.
-echo Requirements: Internet connection (first time only to fetch electron runtime).
+echo Builds dist\GasPipelineSimulatorPro-Setup-x.y.z.exe (per-user installer, Windows 10/11 64-bit).
+echo The first build needs an internet connection to fetch the Electron runtime.
+echo If you own a code-signing certificate, set CSC_LINK and CSC_KEY_PASSWORD first (see SIGNING.md).
 echo.
 pause
 
-set SCRIPT_DIR=%~dp0
-cd /d "%SCRIPT_DIR%"
-
-echo [1/3] Installing Electron build tools (if not already installed)...
-call npm install --save-dev electron electron-builder
-
-if %ERRORLEVEL% neq 0 (
-    echo [ERROR] npm install failed. Please check your internet connection or Node.js installation.
+echo [1/2] Installing build tools...
+call npm install
+if errorlevel 1 (
+    echo [ERROR] npm install failed - check Node.js and the internet connection.
     pause
-    goto :eof
+    exit /b 1
 )
 
-echo [2/3] Building portable Windows executable (.exe)...
-call npm run build:win
-
-if %ERRORLEVEL% equ 0 (
-    echo.
-    echo ==============================================================
-    echo [SUCCESS] Build finished! 
-    echo Your standalone executable (.exe) is located in the "dist" folder:
-    echo "%SCRIPT_DIR%dist"
-    echo ==============================================================
-    explorer "%SCRIPT_DIR%dist"
-) else (
-    echo [ERROR] Build encountered an error.
+echo [2/2] Building the installer...
+call npm run dist
+if errorlevel 1 (
+    echo [ERROR] The build failed. See the messages above.
+    pause
+    exit /b 1
 )
 
+echo.
+echo ==============================================================
+echo  Done. The installer is in the "dist" folder.
+echo  Unsigned installers show a Windows SmartScreen notice - see SIGNING.md.
+echo ==============================================================
+explorer "%~dp0dist"
 pause

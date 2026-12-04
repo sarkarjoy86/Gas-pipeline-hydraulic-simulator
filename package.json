@@ -1,12 +1,17 @@
 {
   "name": "gas-pipe-diameter-simulator",
   "version": "2.0.0",
-  "description": "Gas Pipeline Diameter and Flow Simulation Software based on Panhandle A, B and General Flow Equations",
+  "description": "Gas pipeline diameter and flow simulation (Panhandle A/B and General Flow Equation) with Excel import/export",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win portable --x64",
-    "build:installer": "electron-builder --win nsis --x64"
+    "icons": "electron tools/make-icon.js",
+    "test:license": "node tools/test-license.js",
+    "pack": "electron-builder --dir --x64 --publish never",
+    "dist": "electron-builder --win nsis --x64 --publish never",
+    "predist": "node tools/prepare-build.js",
+    "prepack": "node tools/prepare-build.js",
+    "test": "node tools/test-license.js"
   },
   "keywords": [
     "pipeline",
@@ -24,19 +29,54 @@
   "build": {
     "appId": "com.joysarkar.pipe.simulator",
     "productName": "Gas Pipeline Simulator Pro",
+    "copyright": "Copyright (C) 2026 Gas Pipeline Simulator Pro",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "assets"
     },
-    "win": {
-      "target": [
-        "portable"
-      ],
-      "icon": "icon.ico"
-    },
+    "asar": true,
+    "compression": "maximum",
+    "electronLanguages": [
+      "en-US"
+    ],
     "files": [
       "main.js",
+      "preload.js",
+      "preload-activation.js",
       "pipe_simulator.html",
+      "activation.html",
+      "app-config.json",
+      "license/**/*",
+      "assets/icon.png",
       "package.json"
-    ]
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Gas Pipeline Simulator Pro",
+      "uninstallDisplayName": "Gas Pipeline Simulator Pro",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false,
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico",
+      "artifactName": "GasPipelineSimulatorPro-Setup-${version}.${ext}"
+    }
   }
 }

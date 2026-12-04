@@ -56,3 +56,6 @@ Thumbs.db
 
 # Electron-builder caches
 .electron-builder-cache/
+
+# Licence signing key (vendor only - never commit or ship)
+license-tools/

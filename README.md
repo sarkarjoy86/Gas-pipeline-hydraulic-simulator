@@ -68,3 +68,15 @@
 - **Developed by:** Joy Sarkar
 - **Repository:** [sarkarjoy86/Gas-pipeline-hydraulic-simulator](https://github.com/sarkarjoy86/Gas-pipeline-hydraulic-simulator)
 - **License:** MIT License
+
+---
+
+## Windows program (Electron)
+
+* Run from source: `npm start`
+* Build the installer: double-click `build_exe.bat` (or `npm run dist`) -> `dist\GasPipelineSimulatorPro-Setup-x.y.z.exe`
+  (per-user install, no administrator rights, Windows 10/11 64-bit).
+* Run the self-tests: `node tools/test-license.js`, `npx electron tools/smoke-test.js`, `npx electron tools/activation-e2e.js`
+* **Windows security prompts / code signing:** see [SIGNING.md](SIGNING.md).
+* **Activation codes (switched off for now):** see [LICENSING.md](LICENSING.md).
+* The logo/icon is `assets/logo.svg`; regenerate the icon files with `npm run icons`.

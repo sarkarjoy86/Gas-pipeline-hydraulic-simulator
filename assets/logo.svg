@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17426f"/>
+      <stop offset="1" stop-color="#0a2240"/>
+    </linearGradient>
+    <linearGradient id="pipe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef6fd"/>
+      <stop offset=".55" stop-color="#bcd5eb"/>
+      <stop offset="1" stop-color="#82a6c6"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ef7d12"/>
+      <stop offset=".55" stop-color="#ffab33"/>
+      <stop offset="1" stop-color="#ffe08a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- tile -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="10" y="10" width="492" height="492" rx="104" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="4"/>
+
+  <!-- burner riser -->
+  <rect x="330" y="204" width="52" height="100" fill="url(#pipe)"/>
+  <rect x="318" y="192" width="76" height="24" rx="8" fill="#97b5d1"/>
+
+  <!-- flame -->
+  <path d="M356 64 C392 108 414 138 407 172 C401 198 382 206 356 206 C330 206 311 196 308 170 C305 146 322 126 338 108 C340 128 348 138 358 138 C362 114 352 92 356 64 Z" fill="url(#flame)"/>
+  <path d="M356 150 C372 168 378 178 374 190 C371 200 364 204 356 204 C348 204 341 200 339 190 C336 178 346 168 356 150 Z" fill="#fff4cf" opacity=".92"/>
+
+  <!-- main pipe -->
+  <rect x="56" y="296" width="400" height="108" rx="18" fill="url(#pipe)"/>
+  <rect x="56" y="296" width="400" height="26" rx="13" fill="#ffffff" opacity=".28"/>
+  <rect x="44" y="284" width="36" height="132" rx="12" fill="#86a9c9"/>
+  <rect x="432" y="284" width="36" height="132" rx="12" fill="#86a9c9"/>
+
+  <!-- flow chevrons -->
+  <g fill="none" stroke="#12a0c4" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M140 326 L180 350 L140 374"/>
+    <path d="M222 326 L262 350 L222 374"/>
+    <path d="M304 326 L344 350 L304 374" stroke="#0b7fa3"/>
+  </g>
+</svg>
